@@ -5,7 +5,9 @@ kalmış bir apartmanda kapıcının zili çalar. Zil çalınca çıkılır. Be�
 
 ## Oynamak
 
-`esik-tek-dosya.html` dosyasını çift tıklayın. İnternet, kurulum, sunucu gerekmez. Kulaklık önerilir.
+**Tarayıcıda oynayın: https://hektor808.github.io/esik/** Kulaklık önerilir.
+
+İnternetsiz oynamak için `esik-tek-dosya.html` dosyasını indirip çift tıklayın; kurulum ya da sunucu gerekmez.
 
 | | Klavye ve fare | Oyun kolu | Dokunmatik |
 |---|---|---|---|
@@ -26,6 +28,8 @@ npm start
 ```
 
 `http://localhost:8123` adresinde `game/` klasörünü açar; derleme adımı yoktur, dosyalar doğrudan çalışır.
+`main` dalına gönderilen her oyun değişikliği siteye kendiliğinden yayınlanır (`.github/workflows/pages.yml`).
+
 Tek dosyalık sürümü yeniden üretmek için:
 
 ```bash
