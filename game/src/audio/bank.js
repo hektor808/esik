@@ -6,7 +6,7 @@ export const BANK = {
   // kapılar
   door_open: [1, 0.13], door_close: [1, 0.17], latch: [1, 0.13], creak: [1, 0.075], locked: [1, 0.14],
   // oda ve giriş
-  stool: [1, 0.09], lid: [1, 0.13], lid_close: [1, 0.17], bag: [1, 0.08], bag_drop: [1, 0.14], glass: [1, 0.09], screw: [3, 0.06], filament: [1, 0.05], pop: [1, 0.28], hum: [1, 0.09], pen: [1, 0.085],
+  stool: [1, 0.09], lid: [1, 0.13], lid_close: [1, 0.17], bag: [1, 0.08], bag_drop: [1, 0.14], glass: [1, 0.09], screw: [3, 0.06], filament: [1, 0.05], write: [3, 0.05], pop: [1, 0.28], hum: [1, 0.09], pen: [1, 0.085],
   // dokuz numara
   cloth: [2, 0.07], chair: [1, 0.15], chair_set: [1, 0.13], armchair: [1, 0.14], shoe: [1, 0.09], breath: [2, 0.085], exhale: [1, 0.085], gasp: [1, 0.055],
   // ayaklar

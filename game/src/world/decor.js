@@ -1,6 +1,6 @@
 // Eşyalar ve tabelalar. Hepsi kodla kurulur; organik olanlar (ayakkabı, kumaş) PROPS'tan gelir.
 import { ATLAS, SIZE } from './atlas.js';
-import { add, mul, sub, norm, cross, circle, rounded, rng } from './kernel.js';
+import { add, mul, sub, norm, cross, circle, rounded, rng, mix } from './kernel.js';
 import { PROPS, mirror } from './props.js';
 
 const PI = Math.PI, q1 = 1 / SIZE;
@@ -29,9 +29,12 @@ export function rugQuad(g, name, o, u, v, opt = {}) { const [x, y, w, h] = RUGS[
 export function mat(g, name, x, z, w, d, ry = 0, t = 0.012) { // yerdeki paspas
   at(g, [x, 0, z], ry, () => { rugQuad(g, name, [-w / 2, t, d / 2], [w, 0, 0], [0, 0, -d]); g.color(0.10, 0.07, 0.04, 0.4); g.box('misc', [0, t / 2, 0], [w, t * 0.98, d], { vl: true, skip: '+y -y' }); g.white(); });
 }
-export function shoes(g, name, x, z, { ry = 0, gap = 0.115, dy = 0, tint, a = 0, b = 0, off = 0 } = {}) { // bir çift; burun -z
-  const d = PROPS[name]; if (!d) return; const o = { tint };
-  at(g, [x, dy, z], ry, () => { at(g, [gap / 2, 0, 0], a, () => g.mesh('misc', d, o)); at(g, [-gap / 2, 0, off], b, () => g.mesh('misc', d.mir ||= mirror(d), o)); });
+// bir çift; burun -z. dye: yalnız yüz derisi boyanır (astar ve taban kalır)
+const UPPER = { shoe_lady: (r) => r < 0.03, shoe_man: (r) => r < 0.06, boot_kid: (r, g) => r > g * 3, shoe_rubber: () => false, slipper: (r, g, b) => b > g };
+function dyed(name, d, c) { const key = name + c.join(), K = (dyed.c ||= {}); if (K[key]) return K[key]; const col = d.col.slice(), up = UPPER[name]; let m = 0, n = 0; for (let i = 0; i < col.length; i += 4) if (up(col[i], col[i + 1], col[i + 2])) { m += col[i] + col[i + 1] + col[i + 2]; n++; } m /= n || 1; for (let i = 0; i < col.length; i += 4) if (up(col[i], col[i + 1], col[i + 2])) { const k = (col[i] + col[i + 1] + col[i + 2]) / m; for (let q = 0; q < 3; q++) col[i + q] = c[q] * k; } return (K[key] = { ...d, col, mir: null }); }
+export function shoes(g, name, x, z, { ry = 0, gap = 0.115, dy = 0, dye, a = 0, b = 0, off = 0 } = {}) {
+  let d = PROPS[name]; if (!d) return; if (dye) d = dyed(name, d, dye);
+  at(g, [x, dy, z], ry, () => { at(g, [gap / 2, 0, 0], a, () => g.mesh('misc', d)); at(g, [-gap / 2, 0, off], b, () => g.mesh('misc', d.mir ||= mirror(d))); });
 }
 export const prop = (g, name, p, ry = 0, { s = 1, tint, mat: m = 'misc', rx = 0, rz = 0, uvs } = {}) => { if (PROPS[name]) at(g, p, ry, () => g.mesh(m, PROPS[name], { tint, uvs }), s, rx, rz); };
 
@@ -139,6 +142,22 @@ export function bulbBox(g, x, y, z, ry) { at(g, [x, y, z], ry, () => { g.color(0
 export function shelf(g, w, d) { g.color(0.17, 0.085, 0.038, 0.8); g.box('misc', [0, 0, d / 2], [w, 0.022, d], { bevel: 0.003, vl: true, skip: '-z', seg: 2 }); for (const s of [-1, 1]) g.box('misc', [s * (w / 2 - 0.06), -0.06, d * 0.38], [0.018, 0.10, d * 0.7], { vl: true }); g.white(); }
 export function hooks(g) { g.color(0.15, 0.07, 0.032, 0.8); g.box('misc', [0, 0, 0.010], [0.62, 0.075, 0.020], { bevel: 0.004, vl: true, skip: '-z' }); g.color(0.35, 0.27, 0.13, 1.1); for (const x of [-0.22, 0, 0.22]) tube(g, 'misc', rounded([[x, -0.01, 0.02], [x, -0.03, 0.06], [x, 0.01, 0.075]], 0.02, 4), 0.005, 7); g.white(); }
 export function cap(g) { g.color(0.05, 0.047, 0.042, 0.35); g.lathe('cloth', [0, 0, 0], [[0.085, 0], [0.108, 0.018], [0.118, 0.036], [0.095, 0.060], [0.05, 0.068], [0.0005, 0.069]], { seg: 24 }); at(g, [0, 0.006, 0.085], 0, () => g.box('cloth', [0, 0, 0.02], [0.14, 0.010, 0.075], { bevel: 0.004, vl: true, seg: 2 }), 1, 0.22); g.white(); }
+// kalem, kibrit: oyunda elden ele geçer, ayrı parçadır
+export function pen(g, a, b) { const d = sub(b, a), P = (t) => add(a, mul(d, t)); g.color(0.030, 0.055, 0.22, 1.3); g.sweep('misc', [P(0.10), P(0.97)], circle(0.0042, 12), {}); g.color(0.42, 0.33, 0.16, 1.5); const n = norm(d), s = norm(cross(n, [0.3, 1, 0.1])), u = cross(s, n); g.sweep('misc', [P(0.085), P(0.11)], circle(0.0044, 12), {}); for (let i = 0; i < 12; i++) { const c = (k, r) => add(mul(s, Math.cos(k / 12 * 2 * PI) * r), mul(u, Math.sin(k / 12 * 2 * PI) * r)), q = [[i, 0.0040, 0.085], [i + 1, 0.0040, 0.085], [i + 1, 0.0006, 0.0], [i, 0.0006, 0.0]].map(([k, r, t]) => ({ p: add(P(t), c(k, r)), n: norm(add(c(k, 1), mul(n, -0.3))), u: 0, v: 0, a: 0, b: 0 })); g.fan('misc', q, -1); } g.color(0.35, 0.33, 0.30, 1.5); const k = mul(u, 0.0052); g.sweep('misc', [add(P(0.97), k), add(P(0.70), k)], sq(0.0022, 0.001), {}); g.white(); }
+export function matchbox(g, x, y, z, ry) { at(g, [x, y, z], ry, () => { const w = 0.055, h = 0.036, d = 0.015; g.color(0.34, 0.24, 0.13, 0.4); g.box('misc', [0, d / 2, 0], [w, d, h], { bevel: 0.0008, vl: true, skip: '-y' }); g.color(0.075, 0.035, 0.022, 0.5); for (const q of [-1, 1]) g.box('misc', [0, d / 2, q * (h / 2 + 0.0002)], [w * 0.97, d * 0.84, 0.0006], { vl: true }); g.white(); at(g, [0, d + 0.0004, 0], 0, () => decal(g, 'kibrit', 0, 0, { z: 0, s: 0.98, mat: 'sign' }), 1, -PI / 2); }); }
+// ipte kuruyan yün çorap: ipe ağzından asılı, burnu aşağıda
+function sock(g, p, ry, c, band) {
+  const C = [[0, 0.004, 0.036], [0, -0.05, 0.035], [0.001, -0.115, 0.034], [0.005, -0.160, 0.036], [0.018, -0.197, 0.040], [0.047, -0.232, 0.036], [0.086, -0.260, 0.032], [0.116, -0.280, 0.025], [0.132, -0.290, 0.010]], n = 12;
+  at(g, p, ry, () => { const id = C.map(([x, y, w], i) => { const a = C[Math.max(0, i - 1)], b = C[Math.min(C.length - 1, i + 1)], t = norm([b[0] - a[0], b[1] - a[1], 0]), s = [-t[1], t[0], 0], B = i < 3 && band ? band : i > 6 && band ? band : c; g.color(B[0], B[1], B[2], 0.35); return Array.from({ length: n + 1 }, (_, k) => { const q = k / n * 2 * PI, e = 0.0085 + 0.0025 * Math.sin(y * 40 + q), N = norm(add(mul(s, Math.cos(q) / w), [0, 0, Math.sin(q) / e])), P = add([x, y, Math.sin(q) * e + Math.sin(y * 17) * 0.006], mul(s, Math.cos(q) * w)); return g.vert(P, N, k / n * 0.16, y, -1, 0, 0); }); });
+    for (let i = 0; i < C.length - 1; i++) for (let k = 0; k < n; k++) { g.tri('cloth', id[i][k], id[i][k + 1], id[i + 1][k + 1]); g.tri('cloth', id[i][k], id[i + 1][k + 1], id[i + 1][k]); } }); g.white();
+}
+export function washLine(g, A, B, socks) { const S = (t) => [mix(A[0], B[0], t), mix(A[1], B[1], t) - Math.sin(t * PI) * 0.055, mix(A[2], B[2], t)], p = []; for (let i = 0; i <= 14; i++) p.push(S(i / 14)); g.color(0.42, 0.36, 0.26, 0.3); tube(g, 'misc', p, 0.0022, 5); const ry = Math.atan2(-(B[2] - A[2]), B[0] - A[0]); for (const [t, c, band] of socks) { const q = S(t); sock(g, q, ry, c, band); g.color(0.34, 0.22, 0.10, 0.5); for (const d of [-0.018, 0.020]) at(g, add(q, [Math.cos(ry) * d, 0.006, -Math.sin(ry) * d]), ry, () => g.box('misc', [0, 0, 0], [0.007, 0.044, 0.012], { bevel: 0.0015, vl: true })); } g.white(); }
+export function tespih(g, x, y, z) { // otuz üç tane: kancadan sarkan damla halka, ucunda püskül
+  const n = 33, P = (k) => { const a = k / n * 2 * PI - PI / 2; return [x + Math.cos(a) * 0.030 * (1 - 0.45 * Math.sin(a)) * 0.8, y - 0.075 + Math.sin(a) * 0.075, z + 0.010]; }; for (let i = 0; i < n; i++) { const [a, b, c] = P(i + 0.5); g.color(0.16, 0.060, 0.018, 1.8); g.lathe('misc', [a, b - 0.0042, c], [[0.0004, 0], [0.0036, 0.0014], [0.0042, 0.0042], [0.0036, 0.007], [0.0004, 0.0084]], { seg: 8 }); } g.color(0.12, 0.045, 0.015, 1.4); g.lathe('misc', [x, y - 0.184, z + 0.010], [[0.003, 0], [0.0042, 0.012], [0.0025, 0.032]], { seg: 9 }); g.color(0.10, 0.02, 0.02, 0.4); g.lathe('misc', [x, y - 0.232, z + 0.010], [[0.0085, 0], [0.006, 0.028], [0.0022, 0.050]], { seg: 9 }); g.white();
+}
+export function broom(g, x, z, ry, lean) { at(g, [x, 0, z], ry, () => { // çalı süpürgesi
+  g.color(0.24, 0.15, 0.07, 0.6); tube(g, 'misc', [[0, 0.40, 0], [0.004, 0.86, 0.002], [0, 1.28, 0]], 0.0125, 8); const r = rng(40); for (let i = 0; i < 54; i++) { const a = r() * 2 * PI, q = Math.sqrt(r()), k = 0.7 + 0.6 * r(), c = Math.cos(a), s = Math.sin(a) * 0.55; g.color(0.33 * k, 0.215 * k, 0.085 * k, 0.5); tube(g, 'misc', [[c * 0.012, 0.56 - 0.06 * r(), s * 0.012], [c * 0.040 * q, 0.34, s * 0.040 * q], [c * (0.10 + 0.02 * r()) * q, 0.015 + 0.03 * r(), s * 0.11 * q]], 0.0042, 4, { caps: false }); } g.color(0.30, 0.05, 0.03, 0.5); for (const y of [0.36, 0.44]) g.lathe('misc', [0, y, 0], [[y < 0.4 ? 0.041 : 0.029, 0], [y < 0.4 ? 0.043 : 0.031, 0.006], [y < 0.4 ? 0.041 : 0.029, 0.012]], { seg: 14 });
+}, 1, 0, lean); g.white(); }
 export function hangingWire(g, x, z, y0, y1, { socket = true } = {}) { g.color(0.05, 0.045, 0.04, 0.5); tube(g, 'misc', [[x, y1, z], [x + 0.004, (y0 + y1) / 2, z + 0.003], [x, y0 + 0.05, z]], 0.0035, 6); g.lathe('misc', [x, y1 - 0.022, z], [[0.0005, 0], [0.030, 0.004], [0.036, 0.022]], { seg: 16 }); if (socket) { g.color(0.018, 0.017, 0.016, 1.3); g.lathe('misc', [x, y0, z], [[0.0005, 0.010], [0.0140, 0.010], [0.0150, 0], [0.0195, 0.002], [0.0195, 0.034], [0.012, 0.050], [0.005, 0.056]], { seg: 18 }); } g.white(); }
 
 // ---- 9 numara ------------------------------------------------------------

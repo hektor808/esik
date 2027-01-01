@@ -19,7 +19,8 @@ export class World {
     for (const n of ORDER) put(N, n, SLOT[n]); this.K = b.add('K', -1); this.N9 = b.add('N9', 5); N.inst.push(this.K, this.N9);
     for (let i = -2; i <= 2; i++) put(L, 'T2', 60 + i); L.inst.push(this.K);
     const e = b.add('B', 60); e.partial = true; for (const c of [...e.group.children]) if (c !== e.parts.L && c !== e.parts.PL) e.group.remove(c); for (const c of [...e.casters.children]) if (!e.parts.L.shadows?.includes(c)) e.casters.remove(c); this.exitB = { e, d: this.door(60, 'L', e) }; L.inst.push(e);
-    this.sets = { normal: N, loop: L }; this.use('normal');
+    const E = { stair: new Map([[4, N.stair.get(4)]]), doors: new Map(), inst: [N.stair.get(4), this.N9] }; put(E, 'SON', 5); // son sahne: gündüz, kapı açık
+    this.sets = { normal: N, loop: L, son: E }; this.use('normal');
   }
   door(slot, p, m) { return { m, part: p, node: m.parts[p], hinge: m.parts[p].def.hinge, a: 0, t: 0, v: 2.2, slot, x: p === 'L' ? -D.DOOR.x : p === 'R' ? D.DOOR.x : 0, get y() { return m.y; } }; }
   use(mode) {
@@ -27,6 +28,8 @@ export class World {
     for (const d of this.doors.values()) { d.a = d.t = 0; d.done = null; d.node.rotation.y = 0; } const x = this.exitB.d; x.a = x.t = 0; x.node.rotation.y = 0;
   }
   normal() { this.setExit(null); this.use('normal'); this.b.place(this.K, -1); this.b.place(this.N9, 5); for (const d of this.doors.values()) d.node.updateMatrixWorld(true); }
+  // son sahne: dokuz numaranın önü, kapı ardına kadar açık
+  last() { this.setExit(null); this.use('son'); this.b.place(this.N9, 5); this.b.place(this.K, -99); const d = this.flatDoor; d.a = d.t = 1.5; d.node.rotation.y = -d.hinge * d.a; d.node.updateMatrixWorld(true); }
   // sonsuz merdiven: oyuncunun çevresindeki her kat ikinci kat
   loop(slot) { this.use('loop'); this.exit = null; this.exitB.e.group.visible = false; this.b.place(this.K, -99); this.b.place(this.exitB.e, -99); this.follow(slot, true); }
   follow(slot) { // kopyaları oyuncuyla taşı
@@ -48,12 +51,12 @@ export class World {
   }
 
   get roomDoor() { return this.K && this.doors.get(this.K.slot + 'L'); }
-  get flatDoor() { return this.mode === 'normal' ? this.doors.get('5C') : null; }
+  get flatDoor() { return this.mode === 'loop' ? null : this.doors.get('5C'); }
 
   // oyuncu çevresindeki engeller
   colliders(x, y, z, out) {
     out.length = 0; const s = slotOf(y), m = this.stair.get(s), inRoom = z < -0.13;
-    if (inRoom && this.K && this.K.slot === s && m?.name !== 'G') out.push(...solidsOf('K')); else if (inRoom && this.mode === 'normal' && this.N9.slot === s) out.push(...solidsOf('N9'));
+    if (inRoom && this.K && this.K.slot === s && m?.name !== 'G') out.push(...solidsOf('K')); else if (inRoom && this.mode !== 'loop' && this.N9.slot === s) out.push(...solidsOf('N9'));
     if (m) {
       if (this.exit?.slot === s) { for (const c of solidsOf(m.name)) if (!(c[1] === -0.25 && c[0] === -X)) out.push(c); out.push([-X, -0.25, -1.33, 0.02], [-0.43, -0.25, X, 0.02]); } else out.push(...solidsOf(m.name));
       for (const p of ['L', 'R', 'C']) { const d = this.doors.get(s + p); if (!d) continue; const w = D.DOOR.w / 2; if (d.a < 0.9) out.push([d.x - w, -0.25, d.x + w, 0.0]); else { const h = d.x + d.hinge * w; out.push([h - 0.06, -0.95, h + 0.06, 0]); } }
@@ -69,9 +72,10 @@ export class World {
       if (d.a === d.t) continue; const dir = Math.sign(d.t - d.a), rem = Math.abs(d.t - d.a), v = d.v * (0.25 + 0.75 * Math.min(1, rem * 1.6)) * (d.t === 0 && rem < 0.12 ? 1.5 : 1);
       d.a += dir * v * dt; if ((d.t - d.a) * dir <= 0) { d.a = d.t; d.done?.(); d.done = null; } d.node.rotation.y = -d.hinge * d.a; d.node.updateMatrixWorld(true); this.dirty = true;
     }
+    { const q = this.K?.parts.kapi, d = this.roomDoor; if (q && d && q.rotation.y !== d.node.rotation.y) { q.rotation.y = d.node.rotation.y; q.updateMatrixWorld(true); } } // odanın içinden görünen yüz
     // görünürlük
-    const s = slotOf(p.y), rd = this.roomDoor, fd = this.flatDoor, inK = this.K && p.z < -0.2 && this.K.slot === s && this.stair.get(s)?.name !== 'G', inN = this.mode === 'normal' && p.z < -0.2 && this.N9.slot === s;
-    if (this.K) this.K.group.visible = inK || (rd ? rd.a > 0.002 : false); if (this.N9 && this.mode === 'normal') this.N9.group.visible = !!(inN || (fd && fd.a > 0.002) || this.showFlat);
+    const s = slotOf(p.y), rd = this.roomDoor, fd = this.flatDoor, inK = this.K && p.z < -0.2 && this.K.slot === s && this.stair.get(s)?.name !== 'G', inN = this.mode !== 'loop' && p.z < -0.2 && this.N9.slot === s;
+    if (this.K) this.K.group.visible = inK || (rd ? rd.a > 0.002 : false); if (this.N9 && this.mode !== 'loop') this.N9.group.visible = !!(inN || (fd && fd.a > 0.002) || this.showFlat);
     const shut = (inK && rd && rd.a < 0.002) || (inN && fd && fd.a < 0.002); this.inK = inK; this.inN = inN; this.shut = shut;
     for (const [k, m] of this.stair) { const dist = Math.abs(k - s); m.group.visible = shut ? k === s : dist <= 3 || this.seeAll; if (m.ro !== dist) { m.ro = dist; m.group.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = dist; }); } }
     if (this.exit) this.exit.e.group.visible = this.exit.m.group.visible;

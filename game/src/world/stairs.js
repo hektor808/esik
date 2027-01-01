@@ -237,8 +237,7 @@ export function door(g, cx, { part = '', hinge = 1, tone = [1, 1, 1], style = 0,
   g.white();
 }
 
-function doorLeaf(g, w, h, z, y0, { hinge, tone, style, lever }) {
-  const t = 0.042;
+export function doorLeaf(g, w, h, z, y0, { hinge, tone, style, lever, t = 0.042 }) {
   g.color(...tone, 1);
   // gövde
   g.box('wood', [0, y0 + h / 2, z - t / 2], [w, h, t], { bevel: 0.003, skip: '', gr: 0, uvs: [style * 1.3 + hinge * 0.4, style * 0.7] });

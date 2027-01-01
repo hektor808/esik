@@ -197,7 +197,7 @@ export function surface(modU, o = {}) {
     glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: d,
     uniforms: {
       ...modU,
-      uTime: G.uTime, uLamp: G.uLamp, uMoon: G.uMoon, uNeonCol: G.uNeonCol, uBulbPos: o.viewm ? G.uBulbPosV : G.uBulbPos, uBulbCol: G.uBulbCol, tBulbSh: G.tBulbSh, uBulbFar: G.uBulbFar,
+      uTime: G.uTime, uLamp: G.uLamp, uMoon: modU.uMoon || G.uMoon, uNeonCol: G.uNeonCol, uBulbPos: o.viewm ? G.uBulbPosV : G.uBulbPos, uBulbCol: G.uBulbCol, tBulbSh: G.tBulbSh, uBulbFar: G.uBulbFar,
       tGrunge: G.tGrunge, uShMat: G.uShMat, uShInfo: G.uShInfo, uShK: G.uShK, tSh: G.tSh, uFogCol: G.uFogCol, uBulbOn: G.uBulbOn, uEm: { value: o.em ?? 0 }, uT1: modU.uT1 || ONE, uT2: modU.uT2 || ONE,
       tMap: { value: o.map || white }, tNrm: { value: o.nrm || white }, tMap2: { value: o.map2 || white }, tNrm2: { value: o.nrm2 || white },
       uTint: { value: new THREE.Color().fromArray(o.tint || [1, 1, 1]) }, uTint2: { value: new THREE.Color().fromArray(o.tint2 || [1, 1, 1]) },

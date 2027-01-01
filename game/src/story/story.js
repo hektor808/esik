@@ -1,15 +1,16 @@
 // Beş zil. Her bölüm, oyun saatine bağlı bir akış; yakalanınca ya da yeniden başlatınca iptal edilir.
 import * as THREE from 'three';
 import * as D from '../world/dims.js';
-import { HALL, ROOM, FLAT } from '../world/rooms.js';
-import { SOCKET } from '../engine/live.js';
+import { HALL, ROOM, FLAT, GAP } from '../world/rooms.js';
+import { SOCKET, BOOK, INK } from '../engine/live.js';
+import { ATLAS } from '../world/atlas.js';
 import { slotOf } from '../engine/world.js';
 import { NP, nAt } from '../engine/her.js';
 import { G } from '../render/surface.js';
 import { LINES } from './lines.js';
 
 const Y = (k) => k * D.H, STOP = { stop: true }, c01 = (v) => Math.min(1, Math.max(0, v)), sm = (v) => { v = c01(v); return v * v * (3 - 2 * v); };
-const BOARD = { x: 1.9, y: 1.66, z: -2.38 }, ROOMY = Y(-1), STOOL = [1.06, -2.42];
+const BOARD = { x: 1.9, y: 1.66, z: -2.38 }, ROOMY = Y(-1), STOOL = [1.06, -2.42], DESK = { x: 1.225, z: -2.335, h: 1.135 }, OFF = [980, 1180]; // deftere eğilmiş baş; elin sayfa dışındaki yeri (piksel)
 const RADIO = { x: 1.62, y: ROOMY + 0.90, z: -2.94 }, BELLP = { x: 1.82, y: ROOMY + 1.97, z: -2.38 };
 
 export class Story {
@@ -67,11 +68,31 @@ export class Story {
   async bell(n, times = 1) { for (let i = 0; i < times; i++) { this.snd('kbell', BELLP.x, BELLP.y, BELLP.z, { gain: 1, loud: 1 }); if (!i) { await this.wait(0.25); this.flap(n); await this.wait(1.45); } else await this.wait(1.7); } }
   flapsUp() { for (let i = 1; i <= 9; i++) { const q = this.g.world.sets.normal.inst.find((m) => m.name === 'K').parts['z' + i]; q.rotation.set(0, 0, -1.5); q.updateMatrixWorld(true); } }
   // odada bir saatten ötekine
-  seat() { const P = this.g.player; P.set(1.0, ROOMY, -2.56, 0.34, -0.42); P.h = 1.14; P.canMove = false; this.g.world.normal(); this.flapsUp(); }
+  seat() { const P = this.g.player; P.set(1.0, ROOMY, -2.56, 0.34, -0.42); P.h = 1.14; P.canMove = false; P.stand = 1; this.g.world.normal(); this.flapsUp(); }
   async wake(time) { const g = this.g, P = g.player; this.seat(); P.canLook = true; g.noPick = true; g.audio.scene('room'); await this.card(time, 1.9, 'time'); await this.fade(0, 0.8); await this.wait(1.5); }
-  async rise() { const P = this.g.player; await this.p(P.to({ x: 0.62, z: -2.62, h: 1.62, ...P.lookAt(BOARD.x, ROOMY + BOARD.y - 0.1, BOARD.z) }, 1.3)); P.canMove = true; this.g.noPick = false; }
-  async sit() { // ateşin başına oturup bekle
-    const g = this.g, P = g.player; await this.act({ x: STOOL[0], y: ROOMY + 0.42, z: STOOL[1], r: 2.1, size: 0.24, label: 'Sobanın başına otur', cond: () => g.world.inK && g.world.roomDoor.a < 0.05 }); g.noPick = true; P.canMove = false; this.doorLock = true; this.snd('stool', STOOL[0], ROOMY + 0.3, STOOL[1], { gain: 0.5 }); await this.p(P.to({ x: 1.0, z: -2.56, h: 1.14, yaw: 0.34, pitch: -0.42 }, 1.5)); this.goal('', 0); await this.wait(2.6); await this.fade(1, 0.55); await this.wait(0.5);
+  async rise() { const P = this.g.player; await this.p(P.to({ x: 0.62, z: -2.62, h: 1.62, ...P.lookAt(BOARD.x, ROOMY + BOARD.y - 0.1, BOARD.z) }, 1.3)); P.stand = 0; P.canMove = true; this.g.noPick = false; }
+  // zilin sonu: masaya otur, deftere yaz, gözün ateşe dalsın
+  async log(n) {
+    const g = this.g, P = g.player, L = g.live; this.goal(n === 3 ? 'Otur. Biraz nefes al.' : 'Deftere yaz.', 7);
+    await this.act({ x: BOOK.p[0], y: ROOMY + 0.75, z: BOOK.p[2], r: 2.0, size: 0.24, label: n === 3 ? 'Otur' : 'Deftere yaz', cond: () => g.world.inK && g.world.roomDoor.a < 0.05 }); this.goal('', 0); this.snd('stool', STOOL[0], ROOMY + 0.3, STOOL[1], { gain: 0.5 }); await this.page(); await this.wait(0.3);
+    const T = INK[6]; if (n === 1) { await this.ink(0); await this.ink(1); this.go(() => this.pen(...OFF, 1.2, 0.06)); await this.wait(0.5); await this.p(P.to({ pitch: P.pitch + 0.075 }, 1.5)); await this.wait(1.7); } // çentiksiz satır: söz yok, yalnız bakış
+    else if (n === 2) { await this.ink(2); await this.ink(3); await this.wait(0.35); await this.pen(T[1] + 7, T[2] - 2, 1.1, 0.006); await this.wait(1.5); await this.pen(...OFF, 1.3, 0.06); await this.wait(0.5); }
+    else { await this.ink(4); await this.pen(INK[5][1] + 6, INK[5][2] + 2, 0.5, 0.005); await this.wait(0.9); await this.think('Ne yazayım?'); await this.wait(0.3); await this.pen(...OFF, 1.4, 0.06); }
+    L.handW.g.visible = false; g.world.K.parts.kalem.visible = true; this.go(() => this.zoom(72, 1.6)); await this.p(P.to({ x: 1.0, z: -2.56, h: 1.14, yaw: 0.34, pitch: -0.42 }, 1.8)); await this.wait(2.0); await this.fade(1, 0.55); await this.wait(0.5);
+  }
+  async page(T = 1.5) { // defterin üstüne eğil, kalemi al
+    const g = this.g, P = g.player; g.noPick = true; P.canMove = P.canLook = false; P.stand = 1; this.doorLock = true; this.go(() => this.zoom(48, T)); await this.p(P.to({ ...DESK, yaw: -Math.PI / 2, pitch: -1.07 }, T)); g.live.handW.g.visible = true; g.world.K.parts.kalem.visible = false; this.penAt = null; this.pen(...OFF, 0, 0.06);
+  }
+  zoom(f, T) { const g = this.g, a = g.fov; let t = 0; return this.until((dt) => { t += dt / T; g.fov = a + (f - a) * sm(t); g.setFov(); return t >= 1; }); }
+  // kalem ucunu sayfada (x, y pikseline) götür; arada havalanır
+  pen(x, y, T = 0.3, lift = 0) { const H = this.g.live.handW.g, a = this.penAt || { x, y, l: lift }, d = Math.hypot(x - a.x, y - a.y) * BOOK.px; let t = 0; const set = (u) => { const q = (this.penAt = { x: a.x + (x - a.x) * u, y: a.y + (y - a.y) * u, l: a.l + (lift - a.l) * u }); H.position.set(-0.10 + q.x * BOOK.px, 0.1346 - q.y * BOOK.px, 0.0042 + q.l + Math.sin(u * Math.PI) * Math.min(0.02, d * 0.22)); }; if (!T) { set(1); return Promise.resolve(); } return this.until((dt) => { t += dt / T; set(sm(t)); return t >= 1; }); }
+  // INK parçasını yaz: aralıklar sözcüktür, çentik tek harekettir
+  async ink(i, slow = 1) {
+    const L = this.g.live, [name, px, py, spans] = INK[i], w = ATLAS[name][2], tick = name === 'tik', at = { x: BOOK.p[0], y: ROOMY + 0.75, z: BOOK.p[2] };
+    for (const [a, b] of spans) {
+      const len = (tick ? 0.34 : (b - a) * 0.0088) * slow, way = (u) => (tick ? (u < 0.34 ? 2 + u / 0.34 * 12 : 14 - (u - 0.34) / 0.66 * 30) : 5 + 8 * Math.sin(u * (b - a) * 0.42) + 3 * Math.sin(u * (b - a) * 0.93 + 1)); await this.pen(px + a, py + way(0), tick ? 0.42 * slow : 0.26); this.g.audio.play(tick ? 'pen' : 'write', { ...at, gain: 0.9, rate: tick ? 1 / slow : 1 }); let t = 0;
+      await this.until((dt) => { t += dt / len; const u = c01(t), x = a + (b - a) * u; L.part(i, x / w); this.penAt = { x: px + x, y: py + way(u), l: 0 }; L.handW.g.position.set(-0.10 + (px + x) * BOOK.px, 0.1346 - (py + way(u) * 0.8) * BOOK.px, 0.0042); return t >= 1; });
+    } L.part(i, 1); await this.wait(tick ? 0.15 : 0.08);
   }
   async home() { const g = this.g; await this.until(() => g.world.inK && g.world.roomDoor.a < 0.05 && g.player.slot === -1); }
 
@@ -88,7 +109,7 @@ export class Story {
     await this.act({ x: HALL.bin[0], y: 0.62, z: HALL.bin[2], r: 1.7, size: 0.3, label: 'Çöpü at' }); this.talking = false; st.t = 0; await this.trash();
     await this.wait(1.0); this.onDark = null; if (lamps.on) lamps.off(); this.block = true; lamps.dead = true; await this.wait(2.3); // karanlıkta, çok yukarıda
     const up = { x: -0.6, y: Y(4) + 0.6, z: 2.6, her: true }; audio.play('heel', { ...up, gain: 3.4 }); await this.wait(0.55); audio.play('heel2', { ...up, gain: 3 }); await this.wait(0.95); audio.play('heel', { ...up, y: Y(4) + 0.4, gain: 3.8 }); await this.wait(0.16); audio.play('ring', { ...up, x: -0.3, y: Y(4) + 1.3, gain: 3.8 }); await this.wait(1.6); lamps.dead = false; this.goal('Odana dön.', 6);
-    await this.home(); await this.sit(); g.save(2); this.start(2);
+    await this.home(); await this.log(1); g.save(2); this.start(2);
   }
   async trash() { const g = this.g, m = g.world.stair.get(0), lid = m.parts.kapak, P = g.player; P.canMove = false; let t = 0; this.snd('lid', HALL.bin[0], 0.6, HALL.bin[2]); await this.until((dt) => { t += dt * 2.6; lid.rotation.z = sm(t) * 1.25; lid.updateMatrixWorld(true); return t >= 1; }); g.view.bagN = 0; await this.wait(0.35); this.snd('bag_drop', HALL.bin[0], 0.4, HALL.bin[2]); await this.wait(0.45); t = 1; await this.until((dt) => { t -= dt * 3.4; lid.rotation.z = sm(t) * 1.25; lid.updateMatrixWorld(true); return t <= 0; }); this.snd('lid_close', HALL.bin[0], 0.6, HALL.bin[2]); P.canMove = true; }
 
@@ -109,7 +130,7 @@ export class Story {
     this.onLight = () => { if (lit) return; lit = true; her.silent = true; her.place(3.30, -1, 1); her.freeze = true; lamps.left = 30; }; await this.until(() => lit); this.onLight = null; this.go(async () => { await this.wait(2.0); await this.voice('n5', d6, { door: 1 }); });
     await this.until(() => this.sees(her.pos.x, her.pos.y + 0.05, her.pos.z, 0.42, 6.5)); audio.swell(0.8); lamps.left = Math.max(lamps.left, 16); const shp = () => her.pos;
     const look = this.act({ get x() { return shp().x; }, get y() { return shp().y + 0.06; }, get z() { return shp().z; }, r: 2.5, size: 0.2, label: 'Bak' }); look.catch(() => {}); let looked = false; look.then(() => { looked = true; }, () => {}); await this.until(() => looked || (!lamps.on)); if (looked) { await this.think('Nebahat Hanım’ın ayakkabıları.'); lamps.left = Math.min(lamps.left, 5.5); await this.think('Kırk gündür kapısının önündeydi.'); } this.drop(this.lastSpot);
-    await this.until(() => !lamps.on); await this.wait(1.1); her.silent = false; her.freeze = false; her.walk(4.6, { pace: 0.5, done: () => her.off() }); this.goal('Odana dön.', 7); this.noBells = false; await this.home(); her.off(); await this.sit(); g.save(3); this.start(3);
+    await this.until(() => !lamps.on); await this.wait(1.1); her.silent = false; her.freeze = false; her.walk(4.6, { pace: 0.5, done: () => her.off() }); this.goal('Odana dön.', 7); this.noBells = false; await this.home(); her.off(); await this.log(2); g.save(3); this.start(3);
   }
 
   // ================================================================ 3. zil
@@ -146,7 +167,7 @@ export class Story {
       return false; });
     this.goal('Odana dön.', 5); this.doorLabel = 'Gir';
     await this.until(() => W.inK && P.z < -1.15); done = true; her.off(); this.doorLock = true; this.closeRoom(3.6); await this.until(() => W.roomDoor.a < 0.002, 3); live.dropStrip(strip); live.dropStrip(fer);
-    const dy = Y(-1) - Y(W.K.slot); W.normal(); P.y += dy; P.cy += dy; for (let i = 1; i <= 9; i++) { const q = W.K.parts['z' + i]; q.rotation.set(0, 0, i === 9 ? 0 : -1.5); q.updateMatrixWorld(true); } lamps.off(true); audio.timer(false); audio.scene('room'); await this.wait(1.6); await this.think('Yukarı çıktım.', 'Kendi kapıma geldim.'); this.goal('Otur. Biraz nefes al.', 6); await this.sit(); g.save(4); this.start(4);
+    const dy = Y(-1) - Y(W.K.slot); W.normal(); P.y += dy; P.cy += dy; for (let i = 1; i <= 9; i++) { const q = W.K.parts['z' + i]; q.rotation.set(0, 0, i === 9 ? 0 : -1.5); q.updateMatrixWorld(true); } lamps.off(true); audio.timer(false); audio.scene('room'); await this.wait(1.6); await this.think('Yukarı çıktım.', 'Kendi kapıma geldim.'); await this.log(3); g.save(4); this.start(4);
   }
   // yakalanınca bakış yere düşer, ışık yanar: onun ayakkabıları, senin lastiklerin, burun buruna
   async caught(ch, sub) {
@@ -196,7 +217,7 @@ export class Story {
     this.follow(); const conf = [[1, 'R', 'c1'], [2, 'R', 'c2'], [3, 'R', 'c3'], [4, 'L', 'c4']];
     for (const [k, side, id] of conf) { const d = W.doors.get(k + side); d.a = d.t = 0.20; d.node.rotation.y = -d.hinge * d.a; d.node.updateMatrixWorld(true); W.dirty = true; }
     for (const [k, side, id] of conf) { const d = W.doors.get(k + side), x = d.x; await this.until(() => this.at(x * 0.5, Y(k), 0.9, 1.5) || P.y > Y(k) + 0.8); if (P.y > Y(k) + 0.8) continue; this.go(async () => { await this.voice(id, { x, y: Y(k) + 1.35, z: -0.3 }, { door: 0.5 }); d.t = 0; d.v = 0.42; d.done = () => this.snd('latch', x, Y(k) + 1.0, 0, { gain: 0.7 }); this.snd('creak', x, Y(k) + 1.2, 0, { gain: 0.5 }); }); await this.until(() => P.y > Y(k) + 0.3, 60); }
-    await this.until(() => P.slot === 5 && P.z < 2.2); await this.wait(0.5); const d9 = W.flatDoor; d9.t = 1.5; d9.v = 0.62; this.snd('creak', 0, Y(5) + 1.1, 0, { gain: 1 }); g.setSheet(14); await this.flat();
+    await this.until(() => P.slot === 5 && P.z < 2.2); await this.wait(0.5); const d9 = W.flatDoor; d9.t = 1.5; d9.v = 0.62; this.snd('creak', 0, Y(5) + 1.1, 0, { gain: 1 }); g.setSheet(1); await this.flat();
   }
   follow() { const g = this.g, P = g.player, path = [[P.x, P.y, P.z, 0]]; let L = 0, at = 0, n = 0; g.tail = { on: true }; this.each((dt) => { if (!g.tail?.on) return true; const e = path[path.length - 1], d = Math.hypot(P.x - e[0], P.z - e[2]); if (d > 0.04) { L += d; path.push([P.x, P.y, P.z, L]); if (path.length > 900) path.splice(0, 300); } const want = L - (P.still > 0.45 ? 1.25 : 1.85); if (want > at + 0.52 && P.y > ROOMY + 0.5) { at += 0.52; n++; let i = path.findIndex((q) => q[3] >= at); if (i < 1) return false; const a = path[i], b = path[i - 1], yaw = Math.atan2(-(a[0] - b[0]), -(a[2] - b[2])), s = n % 2 ? 1 : -1, y = this.tread(a[0], a[1], a[2]); g.audio.play('bare', { x: a[0], y: a[1] + 0.05, z: a[2], gain: 0.8, rate: 0.94 + Math.random() * 0.12 }); g.live.print(a[0] + Math.cos(yaw) * s * 0.07, y, a[2] - Math.sin(yaw) * s * 0.07, yaw, s < 0); } return false; }); }
   tread(x, y, z) { return this.g.treadY(x, y, z); }
@@ -211,7 +232,7 @@ export class Story {
     await this.until(() => this.sees(F.chair[0], Y5 + 0.9, F.chair[2], 0.40, 6)); audio.swell(0.45); view.shoesN = 1; await this.wait(1.6);
     await this.act({ x: F.feet[0], y: Y5 + 0.1, z: F.feet[2], r: 2.3, size: 0.45, label: 'Ayakkabılarını ver' }); P.canMove = false; const lk = P.lookAt(F.chair[0] - 0.1, Y5 + 0.55, F.chair[2]); await this.p(P.to({ x: 0.40, z: -4.28, h: 0.92, ...lk, pitch: -0.28 }, 1.9)); view.shoesN = 0; const fy = F.chair[3] + Math.PI, fx0 = F.feet[0], fz0 = F.feet[2]; for (const [i, it] of [[-1, live.shoeL], [1, live.shoeR]]) live.show(it, fx0 + Math.cos(fy) * i * 0.062, Y5, fz0 - Math.sin(fy) * i * 0.062, fy); this.snd('shoe', fx0, Y5 + 0.05, fz0); await this.wait(1.4);
     g.ui.say('Hakkını helal et, Nebahat Hanım.', { dur: 3.6 }); await this.wait(7.2); await this.voice('w3', { x: F.chair[0], y: Y5 + 1.05, z: F.chair[2] }, { who: null, gap: 0.6 });
-    audio.play('exhale', { x: F.chair[0], y: Y5 + 0.9, z: F.chair[2], gain: 0.8 }); this.snd('cloth', F.chair[0], Y5 + 0.7, F.chair[2], { gain: 0.8 }); t = 0; await this.until((dt) => { t += dt / 3.4; g.setSheet(14 * (1 - Math.pow(1 - c01(t), 1.7))); return t >= 1; }); await this.wait(2.2); // sabah
+    audio.play('exhale', { x: F.chair[0], y: Y5 + 0.9, z: F.chair[2], gain: 0.8 }); this.snd('cloth', F.chair[0], Y5 + 0.7, F.chair[2], { gain: 0.8 }); t = 0; await this.until((dt) => { t += dt / 3.4; g.setSheet(1 - Math.pow(1 - c01(t), 1.7)); return t >= 1; }); await this.wait(2.2); // sabah
     audio.scene('dawn'); t = 0; this.bulbFade = 1; await this.until((dt) => { t += dt / 11; const e = sm(t); b.flat.sun = e; G.uDawn.value = e; g.moon = 1.35 + e * 1.3; g.dawnTint = e; return t >= 1; }); this.goal('', 0); await this.wait(3.0); await this.fade(1, 0.5); this.bulbFade = undefined; await this.good();
   }
   async enters() { // içeri giren çıplak ayaklar, koltuğun yayları
@@ -219,9 +240,18 @@ export class Story {
   }
 
   // ================================================================ sonlar
-  async good() { // defterdeki boş satıra çentik
-    const g = this.g, { player: P, live, audio, world: W } = g; g.resetScene(); W.normal(); this.flapsUp(); g.noPick = true; P.canMove = P.canLook = false; g.in.enabled = true; g.roomOn = false; g.b.room.bulb = 0; g.roomLv = 0; this.goal('', 0); g.moon = 7; G.uMoon.value.setRGB(0.95, 0.97, 0.92); g.fireK = g.fireLv = 0.35; g.expBias = 1.5; P.stand = 1; P.set(1.285, ROOMY, -2.325, -Math.PI / 2, -1.12); P.h = 1.10; g.fov = 46; g.setFov(); g.exp = 1.6; audio.scene('morning'); await this.wait(0.8); await this.fade(0, 0.7);
-    this.go(() => P.to({ x: 1.315, h: 1.045, z: -2.305 }, 7)); await this.wait(2.6); const T = live.tick; live.show(T, 1.4533, ROOMY + 0.7475, -2.2731); T.g.rotation.set(-Math.PI / 2, -Math.PI / 2, 0.05, 'YXZ'); audio.play('pen', { gain: 0.9 }); T.g.scale.setScalar(0.001); let t = 0; await this.until((dt) => { t += dt / 0.32; T.g.scale.setScalar(0.25 + 0.75 * sm(t)); return t >= 1; }); await this.wait(4.2); await this.fade(1, 0.6); G.uMoon.value.setRGB(0.10, 0.17, 0.30); g.fov = 72; g.setFov(); await this.wait(0.5); await this.card('Zil çaldı. Çıktın.', 5, 'end'); g.S.done |= 1; g.saveAll(); await this.credits(true);
+  async good() { // sabah: gece yarım kalan satır tamamlanır, sonra kırk gündür boş duran yere çentik
+    const g = this.g, { player: P, live, audio, world: W } = g, T = INK[6]; g.resetScene(); W.normal(); this.flapsUp(); live.page(5); g.noPick = true; P.canMove = P.canLook = false; g.in.enabled = true; g.roomOn = false; g.b.room.bulb = 0; g.roomLv = 0; this.goal('', 0); g.moon = 9; G.uMoon.value.setRGB(0.95, 0.97, 0.92); g.fireK = g.fireLv = 0.35; g.expBias = 1.75; g.fx.day = 0.4; P.stand = 1; P.set(DESK.x - 0.02, ROOMY, DESK.z, -Math.PI / 2, -1.02); P.h = DESK.h + 0.05; g.fov = 48; g.setFov(); g.exp = 1.6; audio.scene('morning'); W.K.parts.kalem.visible = false; live.handW.g.visible = true; this.penAt = null; this.pen(...OFF, 0, 0.06); await this.wait(0.8); await this.fade(0, 0.7);
+    await this.wait(1.2); await this.ink(5); await this.wait(0.3); this.go(() => P.to({ x: DESK.x + 0.045, h: DESK.h - 0.075, pitch: -1.10 }, 6)); await this.pen(T[1] + 7, T[2] + 2, 1.5, 0.008); await this.wait(1.9); await this.ink(6, 1.7); await this.wait(0.5); await this.pen(...OFF, 1.7, 0.06); await this.wait(3.2); await this.fade(1, 0.6); G.uMoon.value.setRGB(0.10, 0.17, 0.30); g.fov = 72; g.setFov(); await this.wait(0.6); await this.friday();
+  }
+  // mevlit: dokuz numaranın önünde bütün apartmanın ayakkabıları. Kapı önündeki ayakkabı bu kez yokluk değil, içeride insan demek
+  async friday() {
+    const g = this.g, { player: P, live, audio, world: W, b, fx } = g, Y5 = Y(5); g.resetScene(); W.last(); this.common(); this.noBells = this.doorLock = true; g.noPick = true; g.man.on = false; g.moon = 5; G.uMoon.value.setRGB(0.80, 0.92, 1.10); G.uDawn.value = 1; b.day = 3.4; b.door9 = 2.1; b.flat.sun = 1; b.flat.moon = 26; fx.day = 1; g.expBias = 1.25; live.veil.visible = true; for (const k of ['sandalye', 'ortu']) { const q = W.N9.parts[k]; q.visible = false; for (const c of q.shadows || []) c.visible = false; }
+    P.set(-0.90, Y(4) + D.HH, 4.72, 0, 0.16); P.canMove = P.canLook = false; g.exp = 1.3; audio.scene('friday'); await this.card('Cuma, ikindiden sonra.', 2.6); await this.fade(0, 0.55); await this.wait(0.6); P.canMove = P.canLook = true; P.slow = 0.82; g.noPick = false;
+    await this.until(() => P.y > Y5 - 0.02 && P.z < 1.5); const off = this.act({ x: GAP[0], y: Y5 + 0.05, z: GAP[1], r: 2.1, size: 0.34, label: 'Ayakkabılarını çıkar' }); this.each(() => { if (this.bare) return true; if (P.z < 0.16) { P.z = 0.16; P.vz = 0; } return false; }); this.bare = false; // ayakkabıyla girilmez
+    await off; this.bare = true; P.canMove = false; const lk = P.lookAt(GAP[0], Y5, GAP[1] - 0.1); P.stand = 1; await this.p(P.to({ x: 0.16, z: 1.02, h: 1.02, yaw: lk.yaw, pitch: -0.95 }, 1.2)); audio.play('shoe', { x: GAP[0], y: Y5 + 0.05, z: GAP[1], gain: 1 }); live.show(live.rubber, GAP[0], Y5, GAP[1], Math.PI); await this.wait(1.3); await this.p(P.to({ h: 1.62, yaw: 0, pitch: -0.03 }, 1.3)); P.stand = 0; P.canMove = true; audio.socks = true;
+    await this.until(() => P.z < -0.06); P.canMove = false; P.stand = 1; this.go(() => P.to({ x: 0, z: -1.5, yaw: 0, pitch: 0 }, 3.4)); let t = 0; await this.until((dt) => { t += dt / 2.6; g.fx.white = sm(t); return t >= 1; }); audio.duck(0, 2.4); await this.wait(1.4); fx.fade = fx.fadeT = 1; g.fx.white = 0; await this.wait(1.0);
+    G.uMoon.value.setRGB(0.10, 0.17, 0.30); audio.duck(1, 0.3); await this.card('Zil çaldı. Çıktın.', 5, 'end'); g.S.done |= 1; g.saveAll(); await this.credits(true);
   }
   async bad() {
     const g = this.g, { player: P, live, audio, world: W, lamps } = g; g.noPick = true; P.canMove = false; P.stand = 1; this.goal('', 0); await this.p(P.to({ x: -1.2, z: -2.6, h: 0.72, yaw: Math.PI * 0.92, pitch: 0.35 }, 2.4)); await this.wait(0.8); await this.think('Sabah çıkarım.'); await this.fade(1, 0.5); await this.wait(1.2); const B = { x: 0, y: 0, z: 0 }; for (let i = 0; i < 3; i++) { audio.play('kbell', { gain: 0.55 }); await this.wait(2.0); } await this.wait(1.0); g.her.visible = false; for (let i = 0; i < 9; i++) { audio.play(i % 2 ? 'heel2' : 'heel', { x: -0.6, y: P.y + 1.4 + i * 0.75, z: 2.6, gain: 1.8 + i * 0.25, her: true }); await this.wait(i % 2 ? 0.72 : 0.42); } await this.wait(1.6);

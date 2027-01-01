@@ -14,8 +14,9 @@ const PI = Math.PI, X = D.X;
 // B'de 4: kapıcı dairesinin açık kapısından taşan ışık
 // K: 0 ampul · 1 soba · 5 pencere        N9: 0 takılan ampul · 1 sabah güneşi · 5 pencere ışığı
 export const ORDER = ['B', 'G', 'T1', 'T2', 'T3', 'T4', 'R'];
-export const ALL = [...ORDER, 'K', 'N9'];
-export const SLOT = { ...D.FLOORS, K: -1, N9: 5 };
+// SON: 0 lamba · 1 pencereden gündüz · 5 açık kapıdan taşan ışık (R'nin son sahnedeki hâli)
+export const ALL = [...ORDER, 'K', 'N9', 'SON'];
+export const SLOT = { ...D.FLOORS, K: -1, N9: 5, SON: 5 };
 export const PAINT = { K: R.ROOM.paint };          // yağlı boya rengi; diğerleri nil yeşili
 
 const DOORS = { // kapı: numara, isimlik, biçim
@@ -34,7 +35,7 @@ const DECOR = {
     F.at(g, [D.X, 0, 0], -PI / 2, () => F.pinned(g, 'otomatik', 0.62, 1.52, 0.02, 1.1));
   },
   T2(g) {
-    F.mat(g, 'hasir', -0.88, 0.30, 0.64, 0.42, -0.05); F.at(g, [-X + 0.155, 0, 0.84], PI / 2, () => { F.shoeRack(g, 0, 0); const s = (n, x, y, o) => F.shoes(g, n, x, 0.12, { dy: y, ...o }); s('shoe_man', -0.14, 0.409, { a: 0.04 }); s('slipper', 0.15, 0.409, { b: -0.06 }); s('boot_kid', -0.16, 0.084, { gap: 0.10 }); s('boot_kid', 0.13, 0.084, { gap: 0.10, tint: [0.10, 1.2, 6.5] }); }, 1);
+    F.mat(g, 'hasir', -0.88, 0.30, 0.64, 0.42, -0.05); F.at(g, [-X + 0.155, 0, 0.84], PI / 2, () => { F.shoeRack(g, 0, 0); const s = (n, x, y, o) => F.shoes(g, n, x, 0.12, { dy: y, ...o }); s('shoe_man', -0.14, 0.409, { a: 0.04 }); s('slipper', 0.15, 0.409, { b: -0.06 }); s('boot_kid', -0.16, 0.084, { gap: 0.10 }); s('boot_kid', 0.13, 0.084, { gap: 0.10, dye: [0.030, 0.055, 0.17] }); }, 1);
     F.mat(g, 'mavi', 0.88, 0.30, 0.64, 0.42, 0.06); F.shoes(g, 'boot_kid', 0.44, 0.25, { ry: 0.3, a: 0.2, gap: 0.10, off: 0.05 }); F.sled(g, X - 0.02, 0.62, -PI / 2, -0.17); F.shoes(g, 'shoe_man', 0.90, 0.33, { ry: 0.05, dy: 0.012, b: 0.05 });
   },
   T3(g) {
@@ -51,17 +52,17 @@ export function build(name) {
   const g = new Geo(name); let n = SLOT[name];
   if (name === 'K') { R.room(g); return { geo: g, y: n * D.H }; }
   if (name === 'N9') { R.flat9(g); return { geo: g, y: n * D.H }; }
-  const top = name === 'R', base = name === 'B', gnd = name === 'G';
+  const son = name === 'SON', top = name === 'R' || son, base = name === 'B', gnd = name === 'G';
   storey(g, { up: !top, arrive: !base, window: !base, doorWall: gnd ? 'open' : top ? 'center' : 'two', top, railTop: name === 'T4' });
   // lambalar
   if (name === 'T3') { const [x, y, z] = D.LAMP_A; F.hangingWire(g, x, z, y + 0.045, D.CEIL); } else globe(g, D.LAMP_A);
   if (!top) globe(g, D.LAMP_B, undefined, name === 'T4' ? D.HH : 0); if (gnd) globe(g, R.HALL.lamp);
   // düğme, kat yazısı
-  const sw = D.SWITCHES[name] || D.SWITCHES.T; F.at(g, sw.p, sw.ry, () => switchPlate(g, [0, 0, 0])); F.at(g, sw.p, sw.ry, () => F.decal(g, 'el_izi', 0.02, -0.03, { s: 0.8, z: -0.0285, n: 2 }));
-  const kat = { B: 'katB', G: 'kat0', T1: 'kat1', T2: 'kat2', T3: 'kat3', T4: 'kat4', R: 'kat5' }[name]; if (gnd) F.at(g, [X, 0, 0], -PI / 2, () => F.decal(g, kat, 0.78, 1.80, { lm: true })); else F.decal(g, kat, top ? 1.02 : 0, 1.80, { lm: true });
+  const sw = top ? D.SWITCHES.R : D.SWITCHES[name] || D.SWITCHES.T; F.at(g, sw.p, sw.ry, () => switchPlate(g, [0, 0, 0])); F.at(g, sw.p, sw.ry, () => F.decal(g, 'el_izi', 0.02, -0.03, { s: 0.8, z: -0.0285, n: 2 }));
+  const kat = { B: 'katB', G: 'kat0', T1: 'kat1', T2: 'kat2', T3: 'kat3', T4: 'kat4', R: 'kat5', SON: 'kat5' }[name]; if (gnd) F.at(g, [X, 0, 0], -PI / 2, () => F.decal(g, kat, 0.78, 1.80, { lm: true })); else F.decal(g, kat, top ? 1.02 : 0, 1.80, { lm: true });
   if (gnd) R.hall(g);
   if (base) { door(g, -D.DOOR.x, { part: 'L', hinge: -1, style: 0, tone: [0.9, 0.95, 1.05], room: true }); g.part = 'PL'; g.parts.set('PL', { pivot: [-0.88, 1, 0], hinge: -1 }); doorPlates(g, -0.88, -0.262, 0, 'adK'); g.part = ''; F.plate(g, 'adKm', 0.262, 1.475, { s: 0.98, t: 0.003 }); R.basement(g); }
-  if (top) { door(g, 0, { part: 'C', hinge: -1, style: 1, room: true }); F.at(g, [0, 0, 0], 0, () => doorPlates(g, 0, 0.665, 9, 'ad9')); R.topLanding(g); }
+  if (top) { door(g, 0, { part: 'C', hinge: -1, style: 1, room: true }); F.at(g, [0, 0, 0], 0, () => doorPlates(g, 0, 0.665, 9, 'ad9')); R.topLanding(g, !son); if (son) R.guests(g); }
   if (DOORS[name]) { flatDoor(g, 'L', DOORS[name][0]); flatDoor(g, 'R', DOORS[name][1]); DECOR[name](g); }
   if (!top && !base) F.at(g, [0, D.HH, D.ZD], PI, () => { F.decal(g, 'pas', 0.62, 0.50, { s: 0.7, n: 2 }); F.decal(g, 'rutubet', n % 2 ? 0.95 : -0.9, 2.25, { lm: true, s: 0.8, flip: n % 2 === 0 }); });
   return { geo: g, y: n * D.H };
@@ -76,6 +77,7 @@ export function lights(name) {
   const H = D.H;
   if (name === 'K') { const [a, b, c, d] = R.ROOM.win, s = R.ROOM.stove; return [sph(R.ROOM.lamp, 0, 0, 0.034), facing(s[0] - 0.06, 0.375, s[2] + 0.198, 0.12, 0.115, 1, 30), facing(a, c, R.ROOM.z1 - 0.22, b - a, d - c, 5, 1)]; }
   if (name === 'N9') { const A = R.FLAT, L = [sph(A.lamp, 0, 0, 0.034)]; for (const [c, w] of A.win) L.push(facing(c - w, A.wy[0], A.z1 - 0.19, 2 * w, A.wy[1] - A.wy[0], 5)); L.push(sph(SUN, 0, 1, 0.16, 2600)); return L; }
+  if (name === 'SON') return [sph(D.LAMP_A, 0, 0), winRect(-H, 1), facing(-0.92, 0.10, -1.45, 1.84, 2.30, 5, 5)];
   const n = D.FLOORS[name], has = (k) => n + k >= -1 && n + k <= 5, win = (k) => n + k >= 0 && n + k <= 4, L = [];
   L.push(sph(D.LAMP_A, 0, 0)); if (name !== 'R') L.push(sph(D.LAMP_B, 0, 1)); if (has(1)) L.push(sph(D.LAMP_A, H, 2)); if (has(-1)) { L.push(sph(D.LAMP_B, -H, 3)); if (name !== 'G') L.push(sph(D.LAMP_A, -H, 4)); }
   for (const k of [0, -1, 1]) if (win(k)) L.push(winRect(k * H, 5));
@@ -88,12 +90,13 @@ export function fixtures(name) {
   const H = D.H, w = D.WIN, cy = (w.y0 + w.y1) / 2, hh = (w.y1 - w.y0) / 2, zw = D.ZD + 0.11, up = (p, d) => [p[0], p[1] + d, p[2]], far = [0, 99, 0];
   if (name === 'K') { const [a, b, c, d] = R.ROOM.win, s = R.ROOM.stove; return { lp: [R.ROOM.lamp, [s[0], 0.43, s[2] + 0.22], far, far, far], win: [[(a + b) / 2, (b - a) / 2, (c + d) / 2, (d - c) / 2, R.ROOM.z1 - 0.23], [0, 0, 0, 0, 0]], neon: null }; }
   if (name === 'N9') { const A = R.FLAT, y = (A.wy[0] + A.wy[1]) / 2, h = (A.wy[1] - A.wy[0]) / 2; return { lp: [A.lamp, SUN, far, far, far], win: A.win.map(([c, k]) => [c, k, y, h, A.z1 - 0.19]), neon: null }; }
+  if (name === 'SON') return { lp: [D.LAMP_A, far, far, far, far], win: [[0, 0.44, 1.03, 0.99, -0.34], [0, 0, 0, 0, 0]], neon: D.SWITCHES.R.p };
   const lamp4 = name === 'G' ? R.HALL.lamp : name === 'B' ? R.ROOM.lamp : up(D.LAMP_A, -H), win = [[0, w.x, cy, hh, zw], name === 'G' ? [0, 0.8, 1.46, 1.1, R.HALL.zf - 0.088] : [0, w.x, cy - H, hh, zw]]; if (name === 'B') win[0] = win[1] = [0, w.x, cy + H, hh, zw]; if (name === 'R') win[0] = win[1];
   return { lp: [D.LAMP_A, D.LAMP_B, up(D.LAMP_A, H), up(D.LAMP_B, -H), lamp4], win, neon: (D.SWITCHES[name] || D.SWITCHES.T).p };
 }
 // pişirmede gölge/yansıma için sahneye katılan komşular
 export function neighbours(name) {
-  if (name === 'K') return ['B']; if (name === 'N9') return ['R'];
+  if (name === 'K') return ['B']; if (name === 'N9') return ['R']; if (name === 'SON') return ['T4', 'N9'];
   const i = ORDER.indexOf(name); return [-2, -1, 1, 2].map((d) => ORDER[i + d]).filter(Boolean);
 }
 
@@ -103,7 +106,7 @@ export function probes(name) {
   if (name === 'K') { grid([-0.7, 0.3, 1.2], [-0.7, -1.7, -2.7, -3.3], [0.12, 1.15]); return P; }
   if (name === 'N9') { grid([-0.5, 0.5], [-0.8, -2.0], [0.12, 1.2]); grid([-1.5, -0.3, 0.9, 2.0], [-3.3, -4.3, -5.2, -6.2], [0.12, 1.2]); return P; }
   grid([-1.1, 0, 1.1], [0.35, 1.15], [0.12, 1.2]); if (name === 'G') grid([-0.9, 0.9], [-0.8, -2.2, -3.8], [0.12, 1.2]);
-  if (name !== 'R') { grid([-1.0, 0, 1.0], [4.75], [D.HH + 0.12, D.HH + 1.2]); for (let i = 0; i < 5; i++) { const z = 1.95 + i * 0.5; for (const h of [0.14, 1.2]) P.push([0.88, D.rampUp(z) + h, z]); } for (let i = 0; i < 5; i++) { const z = 1.95 + i * 0.5; for (const h of [0.14, 1.2]) P.push([-0.88, D.H + D.rampDown(z) + h, z]); } }
+  if (name !== 'R' && name !== 'SON') { grid([-1.0, 0, 1.0], [4.75], [D.HH + 0.12, D.HH + 1.2]); for (let i = 0; i < 5; i++) { const z = 1.95 + i * 0.5; for (const h of [0.14, 1.2]) P.push([0.88, D.rampUp(z) + h, z]); } for (let i = 0; i < 5; i++) { const z = 1.95 + i * 0.5; for (const h of [0.14, 1.2]) P.push([-0.88, D.H + D.rampDown(z) + h, z]); } }
   return P;
 }
 
@@ -116,6 +119,7 @@ export function solids(name) {
   if (name === 'G') { S.push([-X, -5.5, X, -4.58], [1.16 - 0.26, -3.98, 1.16 + 0.26, -3.46], [-X, -0.25, -X + 0.14, 0], [X - 0.14, -0.25, X, 0], [-X, -3.64, -X + 0.10, -2.66], [X - 0.17, -1.98, X, -0.92], [-1.5, -4.6, -1.1, -3.9]); return S; }
   if (name === 'B') { S.push(wall(-X, -d.x - d.w / 2), wall(-d.x + d.w / 2, X), [1.10, 0, X, 0.55], [1.2, 0.72, X, 1.0], [1.35, 1.05, X, 1.4], [-X, D.Z0, D.G, D.Z0 + 0.5, 0.9]); return S; }  // beşinci sayı: yalnız bu yüksekliğin altında engel (merdiven altı)
   if (name === 'R') { S.push(wall(-X, -d.w / 2), wall(d.w / 2, X), [-0.35, D.Z0 - 0.13, X, 6], [-1.47, 0.10, -1.19, 0.38]); return S; }
+  if (name === 'SON') { S.push(wall(-X, -d.w / 2), wall(d.w / 2, X), [-0.35, D.Z0 - 0.13, X, 6], [-X, 0, -0.62, 0.72], [0.60, 0, X, 1.16]); return S; }
   S.push(wall(-X, X)); if (name === 'T2') S.push([-X, 0.52, -X + 0.30, 1.16], [X - 0.20, 0.46, X, 0.78]); if (name === 'T4') S.push([-1.53, 0.04, -1.22, 0.74], [1.13, 0.17, 1.47, 0.51]); if (name === 'T1') S.push([1.26, 0.09, 1.5, 0.28]);
   return S;
 }

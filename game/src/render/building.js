@@ -23,7 +23,7 @@ export const TEX = { color: ['terrazzo_c', 'paint_c', 'plaster_c', 'wood_c', 'pa
 const SKIP = new Set(['decal', 'sign', 'dial', 'glow', 'globe', 'neon', 'frost', 'sky', 'tulle', 'void', 'brick']); // elde ampul gölgesine girmeyenler
 
 export class Building {
-  constructor(renderer) { this.r = renderer; this.tex = {}; this.lm = {}; this.vl = {}; this.geo = {}; this.inst = []; this.group = new THREE.Group(); this.casters = new THREE.Group(); this.A = {}; this.B = {}; this.moon = 1; this.neon = {}; this.room = { bulb: 1, fire: 1 }; this.spill = 0; this.flat = { bulb: 0, sun: 0 }; this.lmScale = 1; }
+  constructor(renderer) { this.r = renderer; this.tex = {}; this.lm = {}; this.vl = {}; this.geo = {}; this.inst = []; this.group = new THREE.Group(); this.casters = new THREE.Group(); this.A = {}; this.B = {}; this.moon = 1; this.neon = {}; this.room = { bulb: 1, fire: 1 }; this.spill = 0; this.flat = { bulb: 0, sun: 0 }; this.day = this.door9 = 0; }
 
   async texture(name, { srgb = true, aniso = 8 } = {}) {
     const t = new THREE.Texture(await bitmap('tex/' + name + '.webp')); t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -39,7 +39,7 @@ export class Building {
     m.uniforms.t.value = t; m.uniforms.S.value = S; const out = [];
     for (let row = 0; row < 3; row++) { m.uniforms.row.value = row; const rt = new THREE.WebGLRenderTarget(S, S, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); this.r.setRenderTarget(rt); this.r.render(this.qs, this.qc); out.push(rt.texture); }
     this.r.setRenderTarget(null); t.dispose(); bmp.close?.();
-    this.lm[name] = { t: out, S }; this.vl[name] = Uint8Array.from(atob(js.vl), (c) => c.charCodeAt(0));
+    const U8 = (j) => Uint8Array.from(atob(j.vl), (c) => c.charCodeAt(0)); this.lm[name] = { t: out, S }; this.vl[name] = U8(js); if (name === 'N9') this.vlDown = U8(await asset('lm/N9s.json', 'json')); // örtünün inmiş hâlinin ışığı
   }
   async loadProps(names) { return loadProps((f) => asset(f, 'json'), names); }
 
@@ -58,7 +58,7 @@ export class Building {
     for (const [key, idx] of g.groups) {
       const mat = matOf(key), part = key.split('@')[1] || '', own = part && g.parts.get(part)?.own; if (!SKIP.has(mat)) { if (part) mov.push([part, idx]); else for (const i of idx) stat.push(i); }
       const split = [[], []]; for (let i = 0; i < idx.length; i += 3) split[g.cid[idx[i]] < 0 ? 1 : 0].push(idx[i], idx[i + 1], idx[i + 2]);
-      split.forEach((ix, vlit) => { if (!ix.length) return; let A = at, I = ix; let src = null; if (own) { [A, I, src] = compact(at, ix); } const b = new THREE.BufferGeometry(); if (src) b.userData.src = src; for (const q in A) { if (!vlit && q[0] === 'a') continue; b.setAttribute(q, A[q]); } b.setIndex(I); const c = bounds(A.position.array, I); b.boundingBox = c.box; b.boundingSphere = c.sphere; list.push({ key, mat, part, vlit: !!vlit, b }); });
+      split.forEach((ix, vlit) => { if (!ix.length) return; let A = at, I = ix; let src = null; if (own) { [A, I, src] = compact(at, ix); } const b = new THREE.BufferGeometry(); if (src) { b.userData.src = src; if (name === 'N9') b.userData.vl = [0, 1, 2].map((q) => { const a = A['aV' + q].array.slice(), d = new Uint8Array(a.length); src.forEach((o, k) => { for (let c = 0; c < 3; c++) d[k * 3 + c] = this.vlDown[o * 9 + q * 3 + c]; }); return [a, d]; }); } for (const q in A) { if (!vlit && q[0] === 'a') continue; b.setAttribute(q, A[q]); } b.setIndex(I); const c = bounds(A.position.array, I); b.boundingBox = c.box; b.boundingSphere = c.sphere; list.push({ key, mat, part, vlit: !!vlit, b }); });
     }
     const caster = (ix) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', at.position); b.setIndex(ix); const c = bounds(g.pos, ix); b.boundingBox = c.box; b.boundingSphere = c.sphere; return b; };
     return (this.geo[name] = { list, parts: g.parts, probes: pr, fix: fixtures(name), shadow: stat.length ? caster(stat) : null, shadowParts: mov.map(([p, ix]) => [p, caster(ix)]) });
@@ -102,7 +102,7 @@ export class Building {
   // name: modül, slot: kat yuvası (sonsuz merdivende aynı modül birden çok yuvada olabilir)
   add(name, slot) {
     const g = this.geometry(name), lm = this.lm[name], v = (x) => ({ value: x }), u = { ...lightUniforms(), tLM0: v(lm.t[0]), tLM1: v(lm.t[1]), tLM2: v(lm.t[2]), uLmSize: v(lm.S) };
-    if (name === 'K') u.uT1 = v(new THREE.Color(1, 0.40, 0.17)); if (name === 'N9') u.uT1 = v(new THREE.Color(1, 1.12, 1.55));
+    if (name === 'K') u.uT1 = v(new THREE.Color(1, 0.40, 0.17)); if (name === 'N9') u.uT1 = v(new THREE.Color(1, 1.12, 1.55)); if (name === 'SON') { u.uT1 = v(new THREE.Color(0.30, 0.47, 1.0)); u.uMoon = v(new THREE.Color(1, 0.90, 0.72)); }
     const m = { name, slot, u, g, group: new THREE.Group(), parts: {}, mats: {}, casters: new THREE.Group() };
     for (const e of g.list) {
       const key = e.mat + (e.vlit ? 'v' : ''), mt = (m.mats[key] ||= this.material(e.mat, u, e.vlit, name)), me = new THREE.Mesh(e.b, mt); me.matrixAutoUpdate = false; me.userData.mat = e.mat;
@@ -127,7 +127,8 @@ export class Building {
     const A = (i) => this.A[i] ?? 0, B = (i) => this.B[i] ?? 0;
     for (const m of this.inst) {
       const n = m.slot, u = m.u;
-      if (m.name === 'K') { u.uI0.value.set(this.room.bulb, this.room.fire, 0); u.uI1.value.set(0, 0, this.moon); } else if (m.name === 'N9') { u.uI0.value.set(this.flat.bulb, this.flat.sun, 0); u.uI1.value.set(0, 0, this.moon); }
+      if (m.name === 'K') { u.uI0.value.set(this.room.bulb, this.room.fire, 0); u.uI1.value.set(0, 0, this.moon); } else if (m.name === 'N9') { u.uI0.value.set(this.flat.bulb, this.flat.sun, 0); u.uI1.value.set(0, 0, this.flat.moon || this.moon); }
+      else if (m.name === 'SON') { u.uI0.value.set(A(n), this.day, 0); u.uI1.value.set(0, 0, this.door9); }
       else { u.uI0.value.set(A(n), B(n), A(n + 1)); u.uI1.value.set(B(n - 1), m.name === 'G' ? A(n) : m.name === 'B' ? Math.max(this.room.bulb, this.room.fire * 0.34) * this.spill * (n === -1 ? 1 : 0) : A(n - 1), this.moon); u.uNeon.value.w = this.neon[n] ?? 1; }
     }
   }
@@ -152,7 +153,7 @@ export const lightUniforms = (probe = false) => { const v = (x) => ({ value: x }
 
 function compact(at, ix) { // yalnız kullanılan köşelerle ayrı tamponlar (şekil değiştiren kumaş)
   const map = new Map(), I = []; for (const i of ix) { let k = map.get(i); if (k === undefined) map.set(i, k = map.size); I.push(k); } const A = {};
-  for (const q in at) { const s = at[q], a = new s.array.constructor(map.size * s.itemSize); for (const [o, k] of map) for (let c = 0; c < s.itemSize; c++) a[k * s.itemSize + c] = s.array[o * s.itemSize + c]; A[q] = new THREE.BufferAttribute(a, s.itemSize, s.normalized); } A.position.setUsage(THREE.DynamicDrawUsage); A.normal.setUsage(THREE.DynamicDrawUsage); const o = [...map.keys()]; let lo = Infinity; for (const i of o) lo = Math.min(lo, i); return [A, I, Uint32Array.from(o, (i) => i - lo)];
+  for (const q in at) { const s = at[q], a = new s.array.constructor(map.size * s.itemSize); for (const [o, k] of map) for (let c = 0; c < s.itemSize; c++) a[k * s.itemSize + c] = s.array[o * s.itemSize + c]; A[q] = new THREE.BufferAttribute(a, s.itemSize, s.normalized); } for (const q of ['position', 'normal', 'aV0', 'aV1', 'aV2']) A[q]?.setUsage(THREE.DynamicDrawUsage); const o = [...map.keys()]; let lo = Infinity; for (const i of o) lo = Math.min(lo, i); return [A, I, Uint32Array.from(o, (i) => i - lo)];
 }
 function bounds(pos, ix) {
   const box = new THREE.Box3(), v = new THREE.Vector3(); for (const i of ix) box.expandByPoint(v.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]));

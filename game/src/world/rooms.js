@@ -1,7 +1,7 @@
 // Giriş holü, bodrum, kapıcı dairesi, en üst sahanlık ve dokuz numara.
 import * as D from './dims.js';
 import { add, circle, rounded } from './kernel.js';
-import { door, flatWall, holed, skirtRun, switchPlate } from './stairs.js';
+import { door, doorLeaf, flatWall, holed, skirtRun, switchPlate } from './stairs.js';
 import * as F from './decor.js';
 import { PROPS } from './props.js';
 
@@ -57,12 +57,16 @@ export function basement(g) {
 
 // ---------------------------------------------------------------- kapıcı dairesi
 export const ROOM = { x: 1.9, z0: -0.25, z1: -4.25, h: 2.5, lamp: [0.05, 1.96, -2.25], stove: [0.62, 0, -3.66], win: [-1.05, -0.25, 1.62, 2.12], paint: [0.50, 0.37, 0.19] };
+export const KIBRIT = [1.755, 1.351, -1.315];
+const own = (g, name, pivot, f) => { g.part = name; g.parts.set(name, { pivot, hinge: 1 }); f(); g.part = ''; }; // oyunda kaybolup beliren parça
 function roomDoorTrim(g, cx, z, s, w = D.DOOR.w, h = D.DOOR.h, m = 'frame') { const f = 0.075; for (const q of [-1, 1]) g.box(m, [cx + q * (w / 2 + f / 2), (h + f) / 2, z + s * 0.010], [f, h + f, 0.020], { bevel: 0.004, skip: s < 0 ? '+z -y' : '-z -y' }); g.box(m, [cx, h + f / 2, z + s * 0.010], [w, f, 0.020], { bevel: 0.004, skip: s < 0 ? '+z' : '-z' }); }
 export function room(g) {
   const { x, z0, z1, h, win } = ROOM, L = z0 - z1, cx = -D.DOOR.x, dw = D.DOOR.w; g.white();
   g.quad('floor', [-x, 0, z0], [2 * x, 0, 0], [0, 0, -L], { uo: 2.2 }); g.panel('ceil', [-x, h, z1], EX, EZ, 2 * x, L, [[0, 0, 2 * x, L]], { uo: 1.2 });
   flatWall(g, [x, 0, z0], nX, EY, 2 * x, h, holed(2 * x, h, [[x - cx - dw / 2, 0, x - cx + dw / 2, D.DOOR.h]])); flatWall(g, [-x, 0, z1], EX, EY, 2 * x, h, holed(2 * x, h, [[win[0] + x, win[2], win[1] + x, win[3]]])); flatWall(g, [-x, 0, z0], nZ, EY, L, h, [[0, 0, L, h]]); flatWall(g, [x, 0, z1], EZ, EY, L, h, [[0, 0, L, h]]);
   skirtRun(g, [-x, 0, z1], [x, 0, z1], EZ); skirtRun(g, [-x, 0, z1], [-x, 0, z0], EX); skirtRun(g, [x, 0, z1], [x, 0, z0], nX); skirtRun(g, [x, 0, z0], [cx + dw / 2 + 0.075, 0, z0], nZ); skirtRun(g, [cx - dw / 2 - 0.075, 0, z0], [-x, 0, z0], nZ); g.color(0.9, 0.95, 1.05, 0.8); roomDoorTrim(g, cx, z0, -1); g.white();
+  // kapı kanadının oda yüzü: B'deki kanada yapışık döner, ışığını odadan alır
+  own(g, 'kapi', [cx - dw / 2 + 0.004, 0, -D.DOOR.depth], () => { g.push([cx, 0, -D.DOOR.depth - 0.0435], PI); doorLeaf(g, dw - 0.010, D.DOOR.h - 0.036, 0, 0.038, { hinge: 1, tone: [0.9, 0.95, 1.05], style: 0, lever: true, t: 0.003 }); g.pop(); });
   { // kar altında kalmış küçük pencere
     const [a, b, c, d] = win, e = 0.24; g.gloss = 9; g.quad('ceil', [a, c, z1], [0, 0, -e], [0, d - c, 0]); g.quad('ceil', [b, c, z1 - e], [0, 0, e], [0, d - c, 0]); g.quad('ceil', [a, d, z1 - e], [b - a, 0, 0], [0, 0, e]); g.quad('marble', [a, c, z1 + 0.02], [b - a, 0, 0], [0, 0, -e - 0.02]); g.white();
     g.quad('frost', [a, c, z1 - e + 0.01], [b - a, 0, 0], [0, d - c, 0], { vl: true, uo: 3, vo: 0.15 }); g.color(0.36, 0.34, 0.29, 0.7); for (const [p, s] of [[[(a + b) / 2, c + 0.02], [b - a, 0.04]], [[(a + b) / 2, d - 0.02], [b - a, 0.04]], [[a + 0.02, (c + d) / 2], [0.04, d - c]], [[b - 0.02, (c + d) / 2], [0.04, d - c]], [[(a + b) / 2, (c + d) / 2], [0.035, d - c]]]) g.box('misc', [p[0], p[1], z1 - e + 0.035], [s[0], s[1], 0.035], { bevel: 0.003, vl: true, seg: 2 });
@@ -71,11 +75,12 @@ export function room(g) {
   F.at(g, [-x, 0, -2.95], 0, () => F.bed(g)); F.at(g, [-x + 0.004, 1.46, -2.95], PI / 2, () => { F.rugQuad(g, 'geyik', [-0.64, -0.454, 0.008], [1.28, 0, 0], [0, 0.908, 0]); g.color(0.10, 0.02, 0.015, 0.4); g.box('misc', [0, 0, 0.0035], [1.28, 0.908, 0.007], { vl: true, skip: '+z -z' }); g.white(); });
   F.at(g, ROOM.stove, 0, () => F.stove(g)); F.bucket(g, 1.10, -3.86, { seed: 3 }); g.color(0.05, 0.05, 0.05, 0.8); g.sweep('misc', [[1.13, 0.20, -3.80], [1.28, 0.62, -4.16]], circle(0.006, 6), {}); g.white();
   F.at(g, [1.57, 0, -2.52], 0, () => F.table(g, 0.62, 1.30, 0.74)); F.at(g, [1.70, 0.74, -2.94], -PI / 2 + 0.22, () => F.radio(g)); F.teaGlass(g, 1.40, 0.74, -2.66);
-  F.at(g, [1.49, 0.7425, -2.36], -PI / 2, () => F.decal(g, 'defter', 0, 0, { n: 2, z: 0.003, mat: 'sign' }), 1, -PI / 2, 0.05); g.color(0.04, 0.06, 0.20, 0.9); g.sweep('misc', [[1.33, 0.750, -2.24], [1.46, 0.750, -2.19]], circle(0.0042, 7), {}); g.white(); F.at(g, [1.60, 0.742, -2.04], -PI / 2, () => F.decal(g, 'gazete', 0, 0, { n: 2, z: 0.002, mat: 'sign' }), 1, -PI / 2, -0.10);
+  F.at(g, [1.49, 0.7425, -2.36], -PI / 2, () => F.decal(g, 'defter', 0, 0, { n: 2, z: 0.003, mat: 'sign' }), 1, -PI / 2, 0.05); own(g, 'kalem', [1.395, 0.747, -2.215], () => F.pen(g, [1.33, 0.7466, -2.242], [1.458, 0.7466, -2.188])); F.at(g, [1.60, 0.742, -2.04], -PI / 2, () => F.decal(g, 'gazete', 0, 0, { n: 2, z: 0.002, mat: 'sign' }), 1, -PI / 2, -0.10);
   F.at(g, [x, 1.66, -2.38], -PI / 2, () => F.bellBoard(g)); F.stool(g, 1.06, -2.42, 0.44, 0.15);
-  F.at(g, [x, 1.34, -1.02], -PI / 2, () => F.shelf(g, 0.80, 0.24)); F.bulbBox(g, 1.76, 1.351, -1.12, -PI / 2 + 0.1); g.color(0.55, 0.52, 0.45, 0.8); g.lathe('misc', [1.78, 1.351, -0.78], [[0.020, 0], [0.019, 0.13], [0.012, 0.134], [0.0005, 0.134]], { seg: 12 }); g.color(0.10, 0.16, 0.10, 1.6); g.lathe('misc', [1.77, 1.351, -0.68], [[0.035, 0], [0.037, 0.015], [0.037, 0.10], [0.016, 0.135], [0.016, 0.16], [0.0005, 0.16]], { seg: 16 });
+  F.at(g, [x, 1.34, -1.02], -PI / 2, () => F.shelf(g, 0.80, 0.24)); F.bulbBox(g, 1.76, 1.351, -1.12, -PI / 2 + 0.1); own(g, 'kibrit', KIBRIT, () => F.matchbox(g, ...KIBRIT, -PI / 2 + 0.35)); g.color(0.55, 0.52, 0.45, 0.8); g.lathe('misc', [1.78, 1.351, -0.78], [[0.020, 0], [0.019, 0.13], [0.012, 0.134], [0.0005, 0.134]], { seg: 12 }); g.color(0.10, 0.16, 0.10, 1.6); g.lathe('misc', [1.77, 1.351, -0.68], [[0.035, 0], [0.037, 0.015], [0.037, 0.10], [0.016, 0.135], [0.016, 0.16], [0.0005, 0.16]], { seg: 16 });
   g.color(0.16, 0.085, 0.04, 0.6); g.box('misc', [1.68, 0.21, -1.02], [0.38, 0.42, 0.62], { bevel: 0.006, vl: true, seg: 3 }); g.color(0.10, 0.11, 0.12, 0.9); g.box('misc', [1.66, 0.50, -1.00], [0.20, 0.16, 0.40], { bevel: 0.008, vl: true, seg: 2 }); g.color(0.35, 0.33, 0.3, 1.2); g.sweep('misc', rounded([[1.66, 0.58, -1.12], [1.66, 0.64, -1.10], [1.66, 0.64, -0.90], [1.66, 0.58, -0.88]], 0.02, 3), circle(0.007, 7), {}); g.white();
-  F.at(g, [0.98, 1.72, z0], PI, () => { F.hooks(g); F.at(g, [0.22, 0.02, 0.05], 0.3, () => F.cap(g), 1, 1.15); }); F.at(g, [0.18, 1.62, z0], PI, () => F.pinned(g, 'takvim', 0, 0, 0.015, 1.15));
+  F.at(g, [0.98, 1.72, z0], PI, () => { F.hooks(g); F.at(g, [0.22, 0.02, 0.05], 0.3, () => F.cap(g), 1, 1.15); F.tespih(g, -0.22, -0.018, 0.058); }); F.broom(g, -1.74, -0.47, 0.5, 0.06);
+  F.washLine(g, [0.575, 1.80, -3.70], [-0.42, 1.74, z1 + 0.01], [[0.30, [0.21, 0.195, 0.165], [0.20, 0.035, 0.028]], [0.46, [0.21, 0.195, 0.165], [0.20, 0.035, 0.028]], [0.72, [0.055, 0.060, 0.075]]]); F.at(g, [0.18, 1.62, z0], PI, () => F.pinned(g, 'takvim', 0, 0, 0.015, 1.15));
   F.mat(g, 'kilim', -0.10, -2.30, 1.25, 1.95, 0.05, 0.010); F.mat(g, 'hasir', cx, -0.62, 0.70, 0.44, 0.03); F.shoes(g, 'shoe_rubber', -0.02, -0.46, { ry: PI - 0.15, a: 0.05 });
   F.hangingWire(g, ROOM.lamp[0], ROOM.lamp[2], ROOM.lamp[1] + 0.085, h); F.decal(g, 'rutubet', 0, 0, { s: 0.0001 });
   F.at(g, [-x, 0, 0], PI / 2, () => F.decal(g, 'rutubet', 1.25, 2.08, { lm: true, s: 0.8 })); F.at(g, [0, 0, z1], 0, () => F.decal(g, 'rutubet', -0.65, 1.55, { lm: true, s: 1.0 }));
@@ -83,12 +88,26 @@ export function room(g) {
 }
 
 // ---------------------------------------------------------------- en üst sahanlık
-export function topLanding(g) {
-  F.at(g, [0, 0, 0.36], 0, () => F.decal(g, 'toz', 0, 0, { lm: true, s: 1.75, z: 0.002 }), 1, -PI / 2);
+export function topLanding(g, dust = true) {
+  if (dust) F.at(g, [0, 0, 0.36], 0, () => F.decal(g, 'toz', 0, 0, { lm: true, s: 1.75, z: 0.002 }), 1, -PI / 2);
   // çatı kapağı ve demir merdiven
   g.color(0.13, 0.12, 0.10, 0.6); g.box('misc', [1.08, CEIL - 0.012, 0.66], [0.70, 0.024, 0.70], { bevel: 0.004, vl: true, skip: '+y', seg: 3 }); g.color(0.05, 0.055, 0.05, 0.8); for (const s of [-1, 1]) g.sweep('misc', [[X - 0.10, 0.35, 0.66 + s * 0.19], [X - 0.10, CEIL, 0.66 + s * 0.19]], sq(0.03, 0.010), { sub: 5 }); for (let i = 0; i < 8; i++) g.sweep('misc', [[X - 0.10, 0.50 + i * 0.29, 0.47], [X - 0.10, 0.50 + i * 0.29, 0.85]], circle(0.010, 7), {}); for (const y of [0.45, 2.3]) for (const s of [-1, 1]) g.box('misc', [X - 0.05, y, 0.66 + s * 0.19], [0.10, 0.028, 0.008], { vl: true }); g.white();
   F.at(g, [X, 0, 0], -PI / 2, () => F.decal(g, 'rutubet', 1.1, 2.15, { lm: true, s: 0.9 })); F.at(g, [-X, 0, 0], PI / 2, () => F.decal(g, 'rutubet', -2.6, 1.9, { lm: true, s: 1.2 })); F.at(g, [0, 0, D.ZD], PI, () => F.decal(g, 'rutubet', 0.5, 2.0, { lm: true, s: 1.3 }));
   F.pot(g, -1.33, 0.24, 0.13, 0.20); g.color(0.10, 0.075, 0.04, 0.3); for (const [a, b, c] of [[0.05, 0.42, 0.04], [-0.07, 0.36, 0.02], [0.02, 0.50, -0.05]]) g.sweep('misc', [[-1.33, 0.18, 0.24], [-1.33 + a * 0.5, 0.33, 0.24 + c * 0.4], [-1.33 + a, b, 0.24 + c]], circle(0.0035, 5), {}); g.white();
+}
+
+// ---------------------------------------------------------------- son sahne: cuma günü, kapının önü
+// Bütün apartman içeride. Ayakkabıların burnu dışarı dönük: misafir çıkarken kolay giysin diye çevrilmiş.
+const KARA = [0.011, 0.010, 0.010], TABA = [0.105, 0.046, 0.016], BORDO = [0.060, 0.010, 0.012], KAHVE = [0.045, 0.021, 0.011], MAVI = [0.030, 0.055, 0.17], SARI = [0.40, 0.23, 0.025];
+export const GUESTS = [ // ad, x, z, sapma, renk — kapının solu, sağı, parmaklık boyu
+  ['shoe_man', -0.66, 0.24, 0.05], ['shoe_lady', -0.95, 0.25, -0.06, KAHVE], ['shoe_man', -1.24, 0.27, 0.10, KARA], ['boot_kid', -0.70, 0.62, -0.25], ['slipper', -1.02, 0.64, 0.08], ['boot_kid', -1.33, 0.66, 0.35, MAVI],
+  ['shoe_man', 0.66, 0.24, -0.04, TABA], ['slipper', 0.95, 0.26, 0.07], ['shoe_lady', 1.22, 0.25, -0.10, BORDO], ['shoe_rubber', 0.72, 0.64, 0.05], ['boot_kid', 0.99, 0.62, 0.20, SARI], ['shoe_man', 1.27, 0.66, -0.07, KARA], ['shoe_lady', 0.80, 1.03, 0.12, KAHVE], ['shoe_man', 1.12, 1.05, -0.03],
+];
+export const STEPS_ = [['shoe_man', 1, 0.06, TABA], ['slipper', 2, -0.08], ['boot_kid', 3, 0.22]]; // son basamaklara taşanlar
+export const GAP = [0.36, 0.60]; // Rıza Efendi'nin ayakkabısına kalan yer
+export function guests(g) {
+  for (const [n, x, z, a, dye] of GUESTS) F.shoes(g, n, x, z, { ry: PI + a, gap: n === 'boot_kid' ? 0.10 : 0.112, a: a * 0.4, b: -a * 0.3, off: a * 0.1, dye });
+  for (const [n, k, a, dye] of STEPS_) { const z = Z0 - D.TREAD + (k - 0.5) * D.TREAD, y = -k * D.RISE; F.shoes(g, n, -1.33, z + 0.02, { ry: PI + a, dy: y, gap: 0.112, dye }); F.at(g, [-1.33, y, z + 0.03], 0, () => F.decal(g, 'golge', 0, 0, { s: 1, z: 0.003 }), 1, -PI / 2); }
 }
 
 // ---------------------------------------------------------------- dokuz numara
@@ -105,7 +124,7 @@ export function flat9(g) {
   g.color(1.25, 1.2, 1.1, 0.9); roomDoorTrim(g, 0, A.hz0, -1); roomDoorTrim(g, 0, A.hz1, 1, ow, oh); roomDoorTrim(g, 0, z0, -1, ow, oh); g.quad('frame', [-ow / 2, 0, A.hz1], [0, 0, z0 - A.hz1], [0, oh, 0]); g.quad('frame', [ow / 2, 0, z0], [0, 0, A.hz1 - z0], [0, oh, 0]); g.quad('frame', [-ow / 2, oh, z0], [ow, 0, 0], [0, 0, A.hz1 - z0]); g.quad('parquet', [-ow / 2, 0, A.hz1], [ow, 0, 0], [0, 0, z0 - A.hz1]);
   F.at(g, [hx, 0, sd], -PI / 2, () => door(g, 0, { part: '', hinge: 1, style: 1 }));
   for (const [a, b, o] of [[[-hx, 0, A.hz0], [-hx, 0, A.hz1], EX], [[hx, 0, A.hz0], [hx, 0, sd + dw / 2 + 0.085], nX], [[-hx, 0, A.hz1], [-ow / 2 - 0.075, 0, A.hz1], EZ], [[ow / 2 + 0.075, 0, A.hz1], [hx, 0, A.hz1], EZ], [[-hx, 0, A.hz0], [-dw / 2 - 0.075, 0, A.hz0], nZ], [[dw / 2 + 0.075, 0, A.hz0], [hx, 0, A.hz0], nZ]]) skirtRun(g, a, b, o, 'frame');
-  F.at(g, [-hx, 1.52, -1.55], PI / 2, () => F.coveredMirror(g, 0.56, 0.86, 4)); F.at(g, [hx - 0.17, 0, -0.95], PI / 2, () => F.table(g, 0.62, 0.30, 0.76)); F.phone(g, hx - 0.18, 0.76, -0.98, -PI / 2); F.at(g, [-hx, 1.66, -0.68], PI / 2, () => F.hooks(g)); g.color(0.17, 0.075, 0.03, 1.2); g.sweep('misc', rounded([[-0.93, 0.01, -2.35], [-0.965, 0.80, -2.42], [-0.965, 0.86, -2.40], [-0.955, 0.84, -2.31], [-0.95, 0.79, -2.30]], 0.035, 5), circle(0.0105, 9), {}); g.white();
+  F.at(g, [-hx, 1.52, -1.55], PI / 2, () => F.coveredMirror(g, 0.56, 0.86, 4)); F.at(g, [hx - 0.17, 0, -0.95], PI / 2, () => F.table(g, 0.62, 0.30, 0.76)); F.phone(g, hx - 0.18, 0.76, -0.98, -PI / 2); F.at(g, [hx - 0.17, 0.762, -0.755], -PI / 2, () => F.decal(g, 'hat', 0, 0, { n: 2, z: 0.001, mat: 'sign' }), 1, -PI / 2, 0.12); F.at(g, [-hx, 1.66, -0.68], PI / 2, () => F.hooks(g)); g.color(0.17, 0.075, 0.03, 1.2); g.sweep('misc', rounded([[-0.93, 0.01, -2.35], [-0.965, 0.80, -2.42], [-0.965, 0.86, -2.40], [-0.955, 0.84, -2.31], [-0.95, 0.79, -2.30]], 0.035, 5), circle(0.0105, 9), {}); g.white();
   // oda
   g.quad('parquet', [-x, 0, z0], [2 * x, 0, 0], [0, 0, -L], { uo: 0.4, vo: 0.1 }); g.panel('ceil', [-x, h, z1], EX, EZ, 2 * x, L, [[0, 0, 2 * x, L]], { uo: 0.9 });
   paper(g, [x, 0, z0], nX, 2 * x, h, [[x - ow / 2, 0, x + ow / 2, oh]]); paper(g, [-x, 0, z1], EX, 2 * x, h, A.win.map(([c, w]) => [c - w + x, A.wy[0], c + w + x, A.wy[1]])); paper(g, [-x, 0, z0], nZ, L, h); paper(g, [x, 0, z1], EZ, L, h);

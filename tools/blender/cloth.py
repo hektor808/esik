@@ -2,7 +2,7 @@
 import sys; sys.path.insert(0,'.')
 import bpy, bmesh, math, time
 from sdf import *
-OUT=sys.argv[1]; which=sys.argv[2]
+OUT=sys.argv[1]; which=sys.argv[2]; PREVIEW=len(sys.argv)>3   # üçüncü değer verilirse yalnız oturuş (hızlı bakış)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 def link(o): sc.collection.objects.link(o); return o
@@ -50,27 +50,24 @@ sc.gravity=(0,0,-9.81)
 floor=collide(rbox('floor',(0,0,-.05),(8,8,.1),.01),.004,30)
 
 # Koltuk: ön -y yönüne bakar
-def armchair(): return [collide(rbox('seat',(0,.02,.235),(.60,.66,.35),.06)),collide(rbox('back',(0,.33,.50),(.66,.17,.86),.07)),collide(rbox('aL',(-.36,.02,.32),(.15,.70,.54),.06)),collide(rbox('aR',(.36,.02,.32),(.15,.70,.54),.06))]
-def sitter(p): # 78 yaşında, arkasına yaslanmış, başı öne ve yana düşmüş, elleri kucağında
+def armchair(): return [collide(rbox('seat',(0,.02,.215),(.54,.64,.31),.06),.008),collide(rbox('back',(0,.33,.46),(.58,.15,.78),.07),.008),collide(rbox('aL',(-.300,.05,.25),(.10,.58,.42),.045),.008),collide(rbox('aR',(.300,.05,.25),(.10,.58,.42),.045),.008)]
+def sitter(p): # 78 yaşında, ufak tefek; arkasına yaslanmış, başı öne ve yana düşmüş, elleri kucağında kavuşmuş
     x,y,z=p; q=(np.abs(x),y,z)
-    a=ell(p,(0,.13,.60),(.19,.14,.26)); a=smin(a,ell(p,(0,.11,.80),(.215,.125,.15)),.08)
-    a=smin(a,cap(p,(0,.09,.92),(.005,.03,1.02),.052),.045); a=smin(a,ell(p,(.018,.0,1.115),(.083,.100,.112)),.022)
-    a=smin(a,ell(p,(.012,.045,1.10),(.096,.092,.108)),.03)
-    a=smin(a,ell(p,(.018,-.070,1.045),(.040,.036,.034)),.03); a=smin(a,cap(p,(.018,-.092,1.135),(.018,-.118,1.088),.010,.016),.016); a=smin(a,ell(p,(.018,-.078,1.152),(.062,.026,.018)),.02) # çene, burun, kaş
-    a=smin(a,cap(q,(.20,.10,.895),(.285,.05,.66),.062,.048),.035); a=smin(a,cap(q,(.285,.05,.66),(.07,-.17,.555),.045,.036),.03)
-    a=smin(a,ell(p,(0,-.185,.545),(.085,.06,.045)),.03)
-    a=smin(a,cap(q,(.11,.04,.47),(.115,-.40,.50),.085,.068),.05); a=smin(a,cap(q,(.115,-.40,.48),(.10,-.42,.10),.062,.042),.03)
+    a=ell(p,(0,.13,.60),(.175,.14,.26)); a=smin(a,ell(p,(0,.10,.83),(.195,.118,.125)),.06)
+    a=smin(a,ell(q,(.180,.090,.930),(.074,.070,.056)),.030)                                                                  # omuz başları
+    a=smin(a,cap(p,(0,.075,.95),(.008,.02,1.05),.046),.022); a=smin(a,ell(p,(.018,-.010,1.145),(.078,.098,.112)),.016)         # ince boyun, baş
+    a=smin(a,ell(p,(.014,.050,1.135),(.086,.080,.098)),.02)                                                                   # topuz
+    a=smin(a,ell(p,(.020,-.078,1.072),(.036,.032,.032)),.022); a=smin(a,cap(p,(.020,-.103,1.168),(.021,-.134,1.118),.010,.016),.012); a=smin(a,ell(p,(.020,-.086,1.186),(.060,.024,.016)),.016)   # çene, burun, kaş
+    a=smin(a,cap(q,(.205,.085,.905),(.240,.030,.660),.052,.042),.020); a=smin(a,cap(q,(.240,.030,.660),(.060,-.205,.580),.040,.033),.020)   # kollar
+    a=smin(a,ell(p,(0,-.215,.570),(.078,.052,.040)),.02)                                                                       # kavuşmuş eller
+    a=smin(a,cap(q,(.095,.04,.47),(.100,-.430,.505),.080,.064),.035); a=smin(a,cap(q,(.100,-.430,.490),(.088,-.440,.10),.060,.042),.02)   # dizler
     return a
 if which=='chair':
-    ch=armchair(); v,f=mesh(sitter,(-.36,-.54,.02),(.36,.36,1.28),.011,9000); b=from_data('body',v-np.array([0,0,.45]),f); b.location=(0,-.015,.60); collide(b,.012,22)
-    b.keyframe_insert('location',frame=58); b.location=(0,0,.45); b.keyframe_insert('location',frame=100)
-    nx,ny=72,80; sx,sy=2.0,2.25; o=sheet((0,-.05),sx,sy,nx,ny,1.46,wob=.004); k=cloth(o,mass=.45,bend=.35,air=.8,stiff=26,q=9); k.settings.shrink_min=-.05; k.collision_settings.distance_min=.005
-    for loc,rot,st in (((0,-2.,.9),(-1.35,0,0),1.),((0,-.6,3.),(math.pi,0,0),.45)):
-        bpy.ops.object.effector_add(type='WIND',location=loc,rotation=rot); e=bpy.context.object; e.field.noise=.6
-        for fr,val in ((1,0),(40,0),(60,520*st),(104,520*st),(124,0)): e.field.strength=val; e.field.keyframe_insert('strength',frame=fr)
-    F=146; b.scale=(1,1,1); b.keyframe_insert('scale',frame=F); b.keyframe_insert('location',frame=F); b.scale=(.02,.02,.02); b.location=(0,.05,.25); b.keyframe_insert('scale',frame=F+10); b.keyframe_insert('location',frame=F+10)
+    ch=armchair(); v,f=mesh(sitter,(-.36,-.56,.02),(.36,.36,1.30),.010,11000); b=from_data('body',v-np.array([0,0,.45]),f); b.location=(0,0,.45); collide(b,.009,30)
+    nx,ny=80,88; sx,sy=2.05,2.30; o=sheet((0,-.06),sx,sy,nx,ny,1.42,wob=.004); k=cloth(o,mass=.30,bend=.10,air=1.,stiff=16,q=11,dist=.006); k.settings.shear_stiffness=3; k.settings.shrink_min=-.02; k.collision_settings.collision_quality=5
+    F=165; b.keyframe_insert('scale',frame=F); b.keyframe_insert('location',frame=F); b.scale=(.02,.02,.02); b.location=(0,.05,.25); b.keyframe_insert('scale',frame=F+10); b.keyframe_insert('location',frame=F+10)
     for g,fr in ((-9.81,1),(-9.81,F-2),(-1.9,F+1),(-1.9,F+60),(-7.,F+90)): sc.gravity=(0,0,g); sc.keyframe_insert('gravity',frame=fr)
-    rec=[F]+[F+k for k in (6,11,16,21,26,31,36,42,48,56,66,78,92,115)]; R=run(o,F+115,rec); fr=[smooth(R[k],nx,ny,1) for k in rec]; out('sheet_chair',fr[0],faces(o),nx,ny,sx,sy,frames=fr)
+    rec=[F]+([] if PREVIEW else [F+k for k in (7,13,19,25,31,38,46,56,70,90,118)]); R=run(o,rec[-1],rec); fr=[smooth(R[k],nx,ny,2) for k in rec]; out('sheet_chair',fr[0],faces(o),nx,ny,sx,sy,frames=fr)
 elif which=='sofa':
     for c,s,r in [((0,.02,.23),(1.50,.68,.36),.06),((0,.34,.47),(1.60,.18,.80),.07),((-.84,.02,.31),(.16,.72,.54),.06),((.84,.02,.31),(.16,.72,.54),.06)]: collide(rbox('s',c,s,r))
     nx,ny=84,56; sx,sy=3.0,2.0; o=sheet((.06,.0),sx,sy,nx,ny,1.0,rot=.05,wob=.004); cloth(o,bend=.9); R=run(o,110); out('sheet_sofa',smooth(R[110],nx,ny),faces(o),nx,ny,sx,sy)

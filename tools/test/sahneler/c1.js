@@ -19,6 +19,6 @@ await g.walk([[-.88,.62]]); await use('Gir'); await g.waitFor(g=>g.world.roomDoo
 //# j
 await g.walk([[-.88,-.5],[-.5,-1.3],[.3,-2.2]]); g.look(-.88,Y(-1)+1.1,-.1); L('kapı',W.roomDoor.a.toFixed(2)); await use('Kapat'); await g.waitFor(g=>g.world.roomDoor.a<.01,4); g.look(1.2,Y(-1)+.6,-3.2); await g.run(.5);
 //# k
-await use('Sobanın başına otur'); await g.run(3.2);
+await use('Deftere yaz'); await g.run(3.2);
 //# l
 await g.waitFor(g=>g.story.ch===2&&g.fx.fade<.1,20); await g.run(1.0);
