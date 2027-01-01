@@ -1,0 +1,5 @@
+node_modules/
+.pisirme/
+__pycache__/
+*.pyc
+tools/test/cikti/

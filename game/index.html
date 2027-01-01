@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>EŞİK — kırkıncı gece</title>
+<meta name="claude:search" content="EŞİK, tarayıcıda oynanan Türkçe birinci şahıs korku oyunu (first-person indie horror game). Kapıcıyı oynarsınız: zil çalınca kalkar, merdiven otomatiğini yakıp katları dolaşır, karanlıkta karşılaşınca duvara çekilirsiniz. 1987 kışı, karın altında kalmış bir apartman: turuncu soba ışığı, mavi kar karanlığı, kapı önünde ayakkabılar. Beş zil, bitmeyen bir merdiven, iki son; 12–18 dakika, kulaklıkla. Three.js ile yapıldı.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Oyun görüntüsü"></canvas>
+<div id="ui">
+  <section id="load" class="on"><div class="bar"><i id="bar"></i></div><p id="loadmsg">Kulaklıkla oynayın.</p></section>
+  <section id="title" aria-label="Ana menü">
+    <h1 aria-label="EŞİK"><span>E</span><span>Ş</span><span id="iglyph">I</span><span>K</span></h1>
+    <p class="sub">kırkıncı gece</p>
+    <nav id="menu"></nav>
+  </section>
+  <div id="prompt"><span class="key" id="key"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20"/><circle id="ring" cx="22" cy="22" r="20"/></svg><b id="keyt">E</b></span><span id="plabel"></span></div>
+  <div id="dot"></div>
+  <div id="subs" aria-live="polite"></div>
+  <div id="goal"></div>
+  <div id="card"></div>
+  <div id="touch"><div id="stick"><i></i></div><button id="tuse" aria-label="Kullan"></button><button id="tmenu" aria-label="Menü"><i></i><i></i></button></div>
+  <section id="pause" role="dialog" aria-modal="true" aria-label="Duraklatıldı"><div class="box"><h2 id="ptitle">Duraklatıldı</h2><p id="pgoal"></p><nav id="pmenu"></nav></div></section>
+  <section id="opts" role="dialog" aria-modal="true" aria-label="Ayarlar"><div class="box"><h2>Ayarlar</h2><div id="olist"></div><nav><button id="oback">Tamam</button></nav></div></section>
+  <section id="credits"><div id="roll"></div></section>
+</div>
+<noscript>Bu oyun için JavaScript gerekir.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

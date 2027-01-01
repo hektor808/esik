@@ -1,0 +1,10 @@
+// Bütün konuşmalar. Aynı metinler ses üretiminde de kullanılır (tools/audio/voices.py).
+export const LINES = {
+  f1: { who: 'Feride Hanım', t: 'Rıza Efendi, sen misin?' }, f2: { who: 'Feride Hanım', t: 'Çöpü kapıya bıraktım, zahmet olmasın.' }, f3: { who: 'Feride Hanım', t: 'Bizim oğlan merdivende bir teyze görmüş. Selam vermiş, almamış.' }, f4: { who: 'Feride Hanım', t: 'Hayırdır inşallah.' },
+  f5: { who: 'Feride Hanım', t: 'Rıza Efendi, zil çalıyor. Çıkmayacak mısın?' }, f6: { who: 'Feride Hanım', t: 'Yukarıda çalıyor.' },
+  n1: { who: 'Nihat Bey', t: 'Kim o? Rıza Efendi?' }, n2: { who: 'Nihat Bey', t: 'İki gündür zifiri karanlık burası.' }, n3: { who: 'Nihat Bey', t: 'Geceleri biri inip çıkıyor. Yüzüğünü demire vura vura.' }, n4: { who: 'Nihat Bey', t: 'Karşılaşırsan duvara çekil, yol ver. Yaşlı kadındır.' }, n5: { who: 'Nihat Bey', t: 'Ha, geldi ışık. Eline sağlık.' },
+  w1: { who: null, t: 'Rıza Efendi…' }, w2: { who: null, t: 'Ampul patladı.' }, w3: { who: null, t: 'Helal olsun.' }, w4: { who: null, t: 'Neden çıkmadın?' },
+  r1: { who: 'Radyo', t: 'Kar yağışı bütün yurtta etkisini sürdürüyor.' }, r2: { who: 'Radyo', t: 'Yirmi dört Ocak gecesi, Saadet Apartmanı dokuz numarada bir ampul patladı.' }, r3: { who: 'Radyo', t: 'Nebahat Hanım kapıcı ziline üç kere bastı.' }, r4: { who: 'Radyo', t: 'Kapıcı Rıza Efendi zili duydu. Yukarı çıkmadı.' }, r5: { who: 'Radyo', t: 'Haberler bitti. İyi geceler.' },
+  c1: { who: 'İki numara', t: 'Zili duydum. Kapıcı çıkar dedim.' }, c2: { who: 'Dört numara', t: 'Duyduk. Çocuk uyuyordu.' }, c3: { who: 'Altı numara', t: 'Üç kere çaldı. Sonra sustu.' }, c4: { who: 'Yedi numara', t: 'Yukarıda bir şey düştü. Sandalyedir dedik.' },
+  k1: { who: 'Bir numara', t: 'Kim o bu saatte?' }, k2: { who: 'Emine Hanım', t: 'Kömür yarına yeter Rıza Efendi, sağ ol.' }, k3: { who: 'Üç numara', t: 'Zili çalma, çocuklar yeni uyudu.' }, k4: { who: 'Feride Hanım', t: 'Bir şey mi oldu Rıza Efendi?' }, k6: { who: 'Nihat Bey', t: 'Ne var, ne oluyor?' }, k7: { who: 'Yedi numara', t: 'Yanlış çaldın galiba.' }, k8: { who: 'Sekiz numara', t: 'Bizde bir şey yok, Allah rahatlık versin.' },
+};

@@ -1,0 +1,14 @@
+{
+  "name": "esik",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "EŞİK — kırkıncı gece. Three.js ile yapılmış Türkçe birinci şahıs korku oyunu.",
+  "scripts": {
+    "start": "node tools/test/serve.mjs 8123 game",
+    "offline": "node tools/offline.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

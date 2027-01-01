@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/game/vendor/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';
+import { Building } from '/game/src/render/building.js';
+import { G } from '/game/src/render/surface.js';
+import { Post } from '/game/src/render/post.js';
+const q=new URLSearchParams(location.search), num=(k,d)=>q.has(k)?+q.get(k):d, arr=(k,d)=>(q.get(k)||d).split(',').map(Number);
+const r=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'}); r.setPixelRatio(1); r.setSize(innerWidth,innerHeight); document.body.append(r.domElement); r.toneMapping=T.NoToneMapping; r.outputColorSpace=T.LinearSRGBColorSpace; r.autoClear=false;
+r.debug.onShaderError=(gl,p,v,f)=>{ console.error('SHADER', gl.getShaderInfoLog(v), gl.getShaderInfoLog(f)); };
+const t0=performance.now();
+const b=new Building(r); await Promise.all([b.loadProps(),b.textures()]);
+const mods=(q.get('m')||'T1,T2,T3').split(','); for(const m of new Set(mods)) await b.lightmap(m);
+const F={B:-1,G:0,T1:1,T2:2,T3:3,T4:4,R:5,K:-1,N9:5};
+for(const m of mods) b.add(m,F[m]);
+const on=num('on',1); for(let i=-2;i<8;i++){b.A[i]=on;b.B[i]=on;} if(q.has('a3')) b.A[3]=num('a3');
+b.moon=num('moon',1); for(let i=-2;i<8;i++) b.neon[i]=on>.5?.06:1; b.room={bulb:num('rb',1),fire:num('rf',1)}; b.spill=num('spill',0); b.flat={bulb:num('fb',0),sun:num('fs',0)}; G.uDawn.value=num('dawn',0); if(q.has('open')) for(const k of q.get('open').split(',')){ const [mn,pn,a]=k.split(':'); const m=b.inst.find(i=>i.name===mn); m.parts[pn].rotation.y=-m.parts[pn].def.hinge*(+a); m.group.updateMatrixWorld(true); } G.uLamp.value.multiplyScalar(num('lp',16)); G.uMoon.value.multiplyScalar(num('mp',1)); G.uTime.value=num('time',3);
+const s=new T.Scene(); s.add(b.group); b.update();
+const cam=new T.PerspectiveCamera(num('fov',70),innerWidth/innerHeight,.04,60); cam.position.set(...arr('p','0,7.4,0.5')); cam.lookAt(...arr('t','0,7,5'));
+const post=new Post(r); post.size(innerWidth,innerHeight); const f=post.fin.uniforms; f.uExp.value=num('exp',1); f.uTime.value=num('time',3); for(const k of ['uBloom','uHal','uGrain','uVig','uSat','uGamma','uCA','uLift']) if(q.has(k)) f[k].value=+q.get(k);
+post.render(s,cam); r.getContext().finish();
+window.__info=`${(performance.now()-t0).toFixed(0)}ms çağrı ${r.info.render.calls} üçgen ${r.info.render.triangles}`; window.__ready=true;
+</script>

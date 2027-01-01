@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222}</style>
+<script type="importmap">{"imports":{"three":"/game/vendor/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';
+import { Geo } from '/game/src/world/kernel.js';
+import * as M from '/game/src/world/modules.js';
+const q=new URLSearchParams(location.search);
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(innerWidth,innerHeight); document.body.append(r.domElement);
+const s=new T.Scene(); s.background=new T.Color(0x334);
+const cols={wall:0x9db39a,ceil:0xd8d0bc,floor:0xb8b0a0,step:0xa39a88,skirt:0x555046,side:0xcfc6b0,iron:0x222a26,rail:0x5a2018,wood:0x4a2a18,frame:0x5a3520,marble:0xe8e4da,metal:0xc0a050,misc:0xffffff,globe:0xffffe0,neon:0xff7a20,brick:0x6080b0};
+const names=(q.get('m')||'T2').split(',');
+let info=[]; await M.load(async f=>(await fetch('/game/assets/'+f)).json());
+for(const nm of names){
+  const {geo:g,y}=M.build(nm); const t0=performance.now(); g.pack(+(q.get('size')||1024));
+  info.push(nm+': v'+g.cid.length+' charts'+g.charts.length+' den'+g.density.toFixed(1)+' pack'+(performance.now()-t0).toFixed(0)+'ms');
+  const pos=new T.BufferAttribute(new Float32Array(g.pos),3),nr=new T.BufferAttribute(new Float32Array(g.nrm),3);
+  const C=new Float32Array(g.cid.length*3); for(let i=0;i<g.cid.length;i++){for(let k=0;k<3;k++)C[i*3+k]=g.col[i*4+k];}
+  for(const [k,idx] of g.groups){
+    const b=new T.BufferGeometry(); b.setAttribute('position',pos); b.setAttribute('normal',nr); b.setAttribute('color',new T.BufferAttribute(C,3)); b.setIndex(idx);
+    const m=new T.Mesh(b,new T.MeshStandardMaterial({color:cols[k.split('@')[0]]??({rug:0x8a3020,leaf:0x3a6a30,sign:0xe0d8c0,dial:0xffd080,tulle:0xffffff,parquet:0x8a5a30,roller:0xa08870,frost:0x90b0d0,sky:0x203050,void:0x101018,cloth:0xffffff,decal:0xffe080,glow:0xff8020}[k.split('@')[0]]??0xff00ff),roughness:.6,side:T.FrontSide,vertexColors:true})); m.position.y=y; s.add(m);
+    if(q.get('bf')!=='0'&&!/leaf|cloth|tulle/.test(k)){const m2=new T.Mesh(b,new T.MeshBasicMaterial({color:0xff0030,side:T.BackSide})); m2.position.y=y; s.add(m2);}
+  }
+}
+const cam=new T.PerspectiveCamera(+(q.get('fov')||72),innerWidth/innerHeight,.03,60);
+const p=(q.get('p')||'0,1.6,1').split(',').map(Number), t=(q.get('t')||'0,1.4,0').split(',').map(Number);
+cam.position.set(...p); cam.lookAt(...t);
+s.add(new T.HemisphereLight(0xffffff,0x665544,1.6)); const L=new T.PointLight(0xfff0d0,6,0,1.5); L.position.set(...(q.get('l')||'0,2.5,1').split(',').map(Number)); s.add(L);
+r.render(s,cam); window.__info=info.join(' | '); window.__ready=true;
+</script>
