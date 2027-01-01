@@ -9,7 +9,7 @@ uniform vec3 uLamp,uMoon,uNeonCol,uI0,uI1; uniform float uTime;
 float h1(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }`;
 
-const mk = (modU, fs, extra = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: H + fs, uniforms: { ...modU, uTime: G.uTime, uLamp: G.uLamp, uMoon: G.uMoon, uNeonCol: G.uNeonCol, ...extra } });
+const mk = (modU, fs, extra = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: H + fs, uniforms: { ...modU, uTime: G.uTime, uLamp: modU.uLamp || G.uLamp, uMoon: G.uMoon, uNeonCol: G.uNeonCol, ...extra } });
 
 // which: 0 -> A lambası, 1 -> B lambası (küre yüksekliğinden anlaşılır)
 export const globeMat = (modU) => mk(modU, `uniform vec3 uLP[5]; void main(){ vec3 V=normalize(cameraPosition-vP),N=normalize(vN); float nv=max(dot(N,V),0.);
@@ -55,7 +55,7 @@ export const glowMat = (modU) => new THREE.ShaderMaterial({ glslVersion: THREE.G
 export const voidMat = () => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: `precision highp float; layout(location=0) out vec4 o; void main(){ o=vec4(0.,0.,0.,1.); }`, uniforms: { uLmSize: { value: 1 } } });
 
 // Ampul camı: içinde tel, yanınca ışır. uOn 0..n
-export const bulbGlass = () => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, vertexShader: `out vec3 vP; out vec3 vN; out vec3 vL; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vL=position; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
+export const bulbGlass = (lamp) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, vertexShader: `out vec3 vP; out vec3 vN; out vec3 vL; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vL=position; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
   fragmentShader: `precision highp float; in vec3 vP; in vec3 vN; in vec3 vL; layout(location=0) out vec4 o; uniform vec3 uLamp,uMoon; uniform float uOn,uDead,uAmb;
 void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vP); float nv=abs(dot(N,V)); float f=pow(1.-nv,3.); vec3 c=uLamp*uOn*(2.2*pow(nv,1.6)+.7); vec3 R=reflect(-V,N); float g=pow(max(R.y*.5+.5,0.),18.)*.7+pow(max(dot(R,normalize(vec3(.3,.5,.8))),0.),60.)*1.2; c+=(uMoon*.9+uLamp*uAmb*.35)*(f*.6+g*.8); c+=vec3(.02,.016,.012)*uDead; float a=clamp(.10+f*.55+g*.25+uOn*.9+uDead*.55*nv,0.,1.); o=vec4(c,a); }`,
-  uniforms: { uLamp: G.uLamp, uMoon: G.uMoon, uOn: { value: 0 }, uDead: { value: 0 }, uAmb: { value: 0 } } });
+  uniforms: { uLamp: lamp, uMoon: G.uMoon, uOn: { value: 0 }, uDead: { value: 0 }, uAmb: { value: 0 } } });

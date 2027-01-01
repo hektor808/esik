@@ -6,7 +6,8 @@ export const EMAX = 2.0;
 // Bütün yüzeylerin paylaştığı değerler
 export const G = {
   uTime: { value: 0 },
-  uLamp: { value: new THREE.Color(1, 0.66, 0.34) },       // tungsten rengi × güç
+  uLamp: { value: new THREE.Color(1, 0.66, 0.34) },       // tungsten rengi × güç; merdiven otomatiği sönerken kızarır
+  uLampS: { value: new THREE.Color(1, 0.66, 0.34) },      // otomatiğe bağlı olmayan ampuller: kapıcı odası, dokuz numara, eldeki
   uMoon: { value: new THREE.Color(0.10, 0.17, 0.30) },    // kar ışığı
   uNeonCol: { value: new THREE.Color(1.0, 0.33, 0.05) },
   uBulbPos: { value: new THREE.Vector3(0, -99, 0) },
@@ -145,14 +146,14 @@ void main(){
 #endif
   float w[5]; w[0]=e0.x*uI0.x; w[1]=e0.y*uI0.y; w[2]=e0.z*uI0.z; w[3]=e1.x*uI1.x; w[4]=e1.y*uI1.y;
   float Y=w[0]+w[1]+w[2]+w[3]+w[4]; vec3 ch=vec3(c2.x*2.,0.,c2.y*2.); ch.y=(1.-.2126*ch.x-.0722*ch.z)/.7152; ch=max(ch,0.);
-  float w1=w[1],w2=w[2];
+  float w1=w[1],w2=w[4];
   float mY=e1.z*uI1.z; float nv=max(dot(N,V),.02); vec3 F0=mix(vec3(f0),alb,metal); float a=max(rough*rough,.006);
   { vec3 nx=dFdx(N),ny=dFdy(N); float kr=min(.5*(dot(nx,nx)+dot(ny,ny)),.20); a=sqrt(a*a+kr); rough=sqrt(a); } // ince pahlarda ve kabartıda parlama tırtıklanmasın
   vec3 spec=vec3(0.); vec3 dom=vec3(0.); float ds=0.;
   for(int i=0;i<5;i++){ if(w[i]<1e-5) continue; vec3 L=uLP[i]-vP; float d2=dot(L,L),d=sqrt(d2); L/=d; dom+=L*w[i]; ds+=w[i];
     float nl=dot(N,L); if(nl<=0.) continue; float Ea=max(dot(N0,L),.02)/d2; float ei=i==0?e0.x:i==1?e0.y:i==2?e0.z:i==3?e1.x:e1.y; float In=i==0?uI0.x:i==1?uI0.y:i==2?uI0.z:i==3?uI1.x:uI1.y;
     float vis=smoothstep(.34,.78,ei/Ea); if(vis<=0.||uLP[i].y>90.) continue; vec3 H=normalize(L+V); float aa=clamp(a+.05/d,0.,1.); float fr=pow(1.-max(dot(V,H),0.),5.);
-    spec+=(F0+(1.-F0)*fr)*ggx(max(dot(N,H),0.),aa)*vsm(nv,nl,a)*nl*In*vis/d2*uLamp; }
+    spec+=(F0+(1.-F0)*fr)*ggx(max(dot(N,H),0.),aa)*vsm(nv,nl,a)*nl*In*vis/d2*uLamp*(i==1?uT1:i==4?uT2:vec3(1.)); }
   // kar ışığının camdaki dikdörtgen yansıması
   vec3 R=reflect(-V,N); vec3 mspec=vec3(0.); float frn=pow(1.-nv,5.); vec3 Fe=F0+(max(vec3(1.-rough),F0)-F0)*frn;
   if(mY>1e-5){ vec3 mdir=vec3(0.); for(int i=0;i<2;i++){ vec4 wn=uWin[i]; if(wn.w<=0.) continue; float wz=i==0?uWinZ.x:uWinZ.y; vec3 c=vec3(wn.x,wn.z,wz); mdir+=normalize(c-vP); if(R.z*sign(wz-vP.z)<.02) continue; float t=(wz-vP.z)/R.z; vec3 Q=vP+R*t; float bl=t*a*1.6+.03; float sx=1.-smoothstep(-bl*.4,bl,abs(Q.x-wn.x)-wn.y),sy=1.-smoothstep(-bl*.4,bl,abs(Q.y-wn.z)-wn.w); float nrmz=min(1.,(wn.y*wn.w)/(bl*bl*.9+wn.y*wn.w*.6)); mspec+=sx*sy*nrmz; }
@@ -197,7 +198,7 @@ export function surface(modU, o = {}) {
     glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: d,
     uniforms: {
       ...modU,
-      uTime: G.uTime, uLamp: G.uLamp, uMoon: modU.uMoon || G.uMoon, uNeonCol: G.uNeonCol, uBulbPos: o.viewm ? G.uBulbPosV : G.uBulbPos, uBulbCol: G.uBulbCol, tBulbSh: G.tBulbSh, uBulbFar: G.uBulbFar,
+      uTime: G.uTime, uLamp: modU.uLamp || G.uLamp, uMoon: modU.uMoon || G.uMoon, uNeonCol: G.uNeonCol, uBulbPos: o.viewm ? G.uBulbPosV : G.uBulbPos, uBulbCol: G.uBulbCol, tBulbSh: G.tBulbSh, uBulbFar: G.uBulbFar,
       tGrunge: G.tGrunge, uShMat: G.uShMat, uShInfo: G.uShInfo, uShK: G.uShK, tSh: G.tSh, uFogCol: G.uFogCol, uBulbOn: G.uBulbOn, uEm: { value: o.em ?? 0 }, uT1: modU.uT1 || ONE, uT2: modU.uT2 || ONE,
       tMap: { value: o.map || white }, tNrm: { value: o.nrm || white }, tMap2: { value: o.map2 || white }, tNrm2: { value: o.nrm2 || white },
       uTint: { value: new THREE.Color().fromArray(o.tint || [1, 1, 1]) }, uTint2: { value: new THREE.Color().fromArray(o.tint2 || [1, 1, 1]) },

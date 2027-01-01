@@ -102,6 +102,7 @@ export class Building {
   // name: modül, slot: kat yuvası (sonsuz merdivende aynı modül birden çok yuvada olabilir)
   add(name, slot) {
     const g = this.geometry(name), lm = this.lm[name], v = (x) => ({ value: x }), u = { ...lightUniforms(), tLM0: v(lm.t[0]), tLM1: v(lm.t[1]), tLM2: v(lm.t[2]), uLmSize: v(lm.S) };
+    if (name === 'K' || name === 'N9') u.uLamp = G.uLampS; if (name === 'B') u.uT2 = v(new THREE.Color(1, 1, 1)); // merdiven lambası kızarırken odanınki kızarmaz
     if (name === 'K') u.uT1 = v(new THREE.Color(1, 0.40, 0.17)); if (name === 'N9') u.uT1 = v(new THREE.Color(1, 1.12, 1.55)); if (name === 'SON') { u.uT1 = v(new THREE.Color(0.30, 0.47, 1.0)); u.uMoon = v(new THREE.Color(1, 0.90, 0.72)); }
     const m = { name, slot, u, g, group: new THREE.Group(), parts: {}, mats: {}, casters: new THREE.Group() };
     for (const e of g.list) {
@@ -125,8 +126,9 @@ export class Building {
   // her karede: lamba şiddetleri
   update() {
     const A = (i) => this.A[i] ?? 0, B = (i) => this.B[i] ?? 0;
+    const a = G.uLamp.value, c = G.uLampS.value;
     for (const m of this.inst) {
-      const n = m.slot, u = m.u;
+      const n = m.slot, u = m.u; if (u.uT2) u.uT2.value.setRGB(c.r / a.r, c.g / a.g, c.b / a.b);
       if (m.name === 'K') { u.uI0.value.set(this.room.bulb, this.room.fire, 0); u.uI1.value.set(0, 0, this.moon); } else if (m.name === 'N9') { u.uI0.value.set(this.flat.bulb, this.flat.sun, 0); u.uI1.value.set(0, 0, this.flat.moon || this.moon); }
       else if (m.name === 'SON') { u.uI0.value.set(A(n), this.day, 0); u.uI1.value.set(0, 0, this.door9); }
       else { u.uI0.value.set(A(n), B(n), A(n + 1)); u.uI1.value.set(B(n - 1), m.name === 'G' ? A(n) : m.name === 'B' ? Math.max(this.room.bulb, this.room.fire * 0.34) * this.spill * (n === -1 ? 1 : 0) : A(n - 1), this.moon); u.uNeon.value.w = this.neon[n] ?? 1; }
@@ -140,7 +142,7 @@ export class Building {
   }
   light(u, x, y, z) {
     const m = this.moduleAt(x, y, z);
-    if (!m) return null; const s = m.u; u.uI0.value.copy(s.uI0.value); u.uI1.value.copy(s.uI1.value); for (let i = 0; i < 5; i++) u.uLP.value[i].copy(s.uLP.value[i]); for (let i = 0; i < 2; i++) u.uWin.value[i].copy(s.uWin.value[i]); u.uWinZ.value.copy(s.uWinZ.value); u.uNeon.value.copy(s.uNeon.value); if (s.uT1) u.uT1.value.copy(s.uT1.value); else u.uT1.value.setRGB(1, 1, 1);
+    if (!m) return null; const s = m.u; u.uI0.value.copy(s.uI0.value); u.uI1.value.copy(s.uI1.value); for (let i = 0; i < 5; i++) u.uLP.value[i].copy(s.uLP.value[i]); for (let i = 0; i < 2; i++) u.uWin.value[i].copy(s.uWin.value[i]); u.uWinZ.value.copy(s.uWinZ.value); u.uNeon.value.copy(s.uNeon.value); if (s.uT1) u.uT1.value.copy(s.uT1.value); else u.uT1.value.setRGB(1, 1, 1); if (s.uT2) u.uT2.value.copy(s.uT2.value); else u.uT2.value.setRGB(1, 1, 1); u.uLamp.value.copy((s.uLamp || G.uLamp).value);
     const near = []; for (const p of m.g.probes) { const a = p.p[0] - x, b = (p.p[1] + m.y - y) * 1.4, c = p.p[2] - z, d = a * a + b * b + c * c; if (near.length < 4) { near.push([d, p]); near.sort((i, j) => i[0] - j[0]); } else if (d < near[3][0]) { near[3] = [d, p]; near.sort((i, j) => i[0] - j[0]); } }
     let W = 0; const f = (this.pf ||= new Float32Array(54)); f.fill(0); for (const [d, p] of near) { const w = 1 / (d * d + 0.002); W += w; for (let i = 0; i < 54; i++) f[i] += p.f[i] * w; }
     for (let d = 0; d < 6; d++) { const k = d * 9; u.uPr0.value[d].set(f[k] / W, f[k + 1] / W, f[k + 2] / W); u.uPr1.value[d].set(f[k + 3] / W, f[k + 4] / W, f[k + 5] / W); u.uPr2.value[d].set(f[k + 6] / W, f[k + 7] / W, 1); }
@@ -149,7 +151,7 @@ export class Building {
 }
 
 const V3 = (n) => Array.from({ length: n }, () => new THREE.Vector3());
-export const lightUniforms = (probe = false) => { const v = (x) => ({ value: x }); const u = { uLmSize: v(1), uI0: v(new THREE.Vector3()), uI1: v(new THREE.Vector3()), uLP: v(V3(5)), uWin: v([new THREE.Vector4(), new THREE.Vector4()]), uWinZ: v(new THREE.Vector2()), uNeon: v(new THREE.Vector4(0, 999, 0, 0)) }; if (probe) { u.uT1 = v(new THREE.Color(1, 1, 1)); u.uPr0 = v(V3(6)); u.uPr1 = v(V3(6)); u.uPr2 = v(V3(6)); u.tLM0 = v(null); u.tLM1 = v(null); u.tLM2 = v(null); } return u; };
+export const lightUniforms = (probe = false) => { const v = (x) => ({ value: x }); const u = { uLmSize: v(1), uI0: v(new THREE.Vector3()), uI1: v(new THREE.Vector3()), uLP: v(V3(5)), uWin: v([new THREE.Vector4(), new THREE.Vector4()]), uWinZ: v(new THREE.Vector2()), uNeon: v(new THREE.Vector4(0, 999, 0, 0)) }; if (probe) { u.uT1 = v(new THREE.Color(1, 1, 1)); u.uT2 = v(new THREE.Color(1, 1, 1)); u.uLamp = v(new THREE.Color().copy(G.uLampS.value)); u.uPr0 = v(V3(6)); u.uPr1 = v(V3(6)); u.uPr2 = v(V3(6)); u.tLM0 = v(null); u.tLM1 = v(null); u.tLM2 = v(null); } return u; };
 
 function compact(at, ix) { // yalnız kullanılan köşelerle ayrı tamponlar (şekil değiştiren kumaş)
   const map = new Map(), I = []; for (const i of ix) { let k = map.get(i); if (k === undefined) map.set(i, k = map.size); I.push(k); } const A = {};

@@ -51,6 +51,9 @@ def kilim(w,h,pal,seed=3):
         y+=bh; k+=1
     for x in range(0,w,8): d.line([(x,0),(x,3)],fill=C('#d9cbb0')); d.line([(x,h-4),(x,h)],fill=C('#d9cbb0'))
     return im
+def rubber(h=224,w=340): # oluklu kauçuk: kabartılar, kalkık kenar, kuruyan kar suyunun tuz izleri, basılmış orta
+    yy,xx=np.mgrid[0:h,0:w].astype(float); g=noise(512,90,2.2,2,60)[:h,:w]; f=noise(512,91,1.0,30,250)[:h,:w]; d=np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy)); u=(xx+yy)/9.; v=(xx-yy)/9.; rib=np.clip(1-np.abs((u%1)-.5)*3.2,0,1)*(np.floor(v)%2==0)+np.clip(1-np.abs((v%1)-.5)*3.2,0,1)*(np.floor(u)%2==0)
+    a=.125+.085*ss(.1,.9,rib)+.012*f; a=np.where(d<9,.17+.05*ss(0,3,d)*ss(9,6,d)+.01*f,a); mid=np.exp(-(((xx-w/2)/95)**2+((yy-h/2)/58)**2)); a*=1-.16*mid; salt=ss(.55,1.5,g+.35*f)*(.35+.65*mid)*ss(6,26,d); ring=ss(.25,.55,g)*ss(.95,.6,g)*.5; c=a[...,None]*np.array([1.,.985,.97]); c=c+(np.array([.40,.385,.36])-c)*np.clip(.55*salt+.22*ring*ss(6,26,d),0,1)[...,None]; return np.clip(c,0,1)
 def rugs():
     A=np.zeros((1024,1024,3)); put=lambda a,x,y: A.__setitem__((slice(y,y+a.shape[0]),slice(x,x+a.shape[1])),a)
     d=weave_up(deer(),2,1); put(d,0,0); print('geyik',d.shape)                                   # 688x488
@@ -66,7 +69,7 @@ def rugs():
         return f
     ms=[coir,hos,strip(['#7c2b22','#d2b98a','#2b4038','#d2b98a','#9a6a2c']),strip(['#31405e','#b9b09a','#31405e','#7a2420'])]
     for i,f in enumerate(ms): a=mat(170,112,f); put(a,(i%3)*342,508+(i//3)*228)
-    rub=np.ones((224,340,3))*.030; yy,xx=np.mgrid[0:224,0:340]; rub*= (1+.9*(((xx//7+yy//7)%2)[...,None])); put(rub,342,736)
+    put(rubber(),342,736)
     cv=np.ones((228,340,3))*np.array([.70,.66,.56]); put(cv,684,736)  # düz keten
     Image.fromarray(dith(A)).save(f'{OUT}/rugs.webp',quality=86,method=6)
 def parquet(): # balıksırtı, 1 m karo
