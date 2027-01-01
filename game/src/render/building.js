@@ -54,14 +54,14 @@ export class Building {
     const U = (a) => new THREE.BufferAttribute(a, 3, true); at.aV0 = U(a0); at.aV1 = U(a1); at.aV2 = U(a2);
     // sondalar
     const pp = probes(name), pr = pp.map((p, i) => { const f = new Float32Array(54); for (let d = 0; d < 6; d++) for (let c = 0; c < 9; c++) { const e = (v[(k + i * 6 + d) * 9 + c] ?? 0) / 255; f[d * 9 + c] = c < 6 ? e * e * e * EMAX : e; } return { p, f }; });
-    const list = [], stat = [], mov = [];
+    const list = [], stat = [], mov = [], cloth = [];
     for (const [key, idx] of g.groups) {
-      const mat = matOf(key), part = key.split('@')[1] || '', own = part && g.parts.get(part)?.own; if (!SKIP.has(mat)) { if (part) mov.push([part, idx]); else for (const i of idx) stat.push(i); }
+      const mat = matOf(key), part = key.split('@')[1] || '', own = part && g.parts.get(part)?.own; if (!SKIP.has(mat) && !own) { if (part) mov.push([part, idx]); else for (const i of idx) stat.push(i); }
       const split = [[], []]; for (let i = 0; i < idx.length; i += 3) split[g.cid[idx[i]] < 0 ? 1 : 0].push(idx[i], idx[i + 1], idx[i + 2]);
-      split.forEach((ix, vlit) => { if (!ix.length) return; let A = at, I = ix; let src = null; if (own) { [A, I, src] = compact(at, ix); } const b = new THREE.BufferGeometry(); if (src) { b.userData.src = src; if (name === 'N9') b.userData.vl = [0, 1, 2].map((q) => { const a = A['aV' + q].array.slice(), d = new Uint8Array(a.length); src.forEach((o, k) => { for (let c = 0; c < 3; c++) d[k * 3 + c] = this.vlDown[o * 9 + q * 3 + c]; }); return [a, d]; }); } for (const q in A) { if (!vlit && q[0] === 'a') continue; b.setAttribute(q, A[q]); } b.setIndex(I); const c = bounds(A.position.array, I); b.boundingBox = c.box; b.boundingSphere = c.sphere; list.push({ key, mat, part, vlit: !!vlit, b }); });
+      split.forEach((ix, vlit) => { if (!ix.length) return; let A = at, I = ix; let src = null; if (own) { [A, I, src] = compact(at, ix); } const b = new THREE.BufferGeometry(); if (src) { b.userData.src = src; if (name === 'N9') b.userData.vl = [0, 1, 2].map((q) => { const a = A['aV' + q].array.slice(), d = new Uint8Array(a.length); src.forEach((o, k) => { for (let c = 0; c < 3; c++) d[k * 3 + c] = this.vlDown[o * 9 + q * 3 + c]; }); return [a, d]; }); } for (const q in A) { if (!vlit && q[0] === 'a') continue; b.setAttribute(q, A[q]); } b.setIndex(I); const c = bounds(A.position.array, I); b.boundingBox = c.box; b.boundingSphere = c.sphere; list.push({ key, mat, part, vlit: !!vlit, b }); if (own && !SKIP.has(mat)) cloth.push([part, b]); }); // şekil değiştiren kumaşın gölgesi de onunla değişir
     }
     const caster = (ix) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', at.position); b.setIndex(ix); const c = bounds(g.pos, ix); b.boundingBox = c.box; b.boundingSphere = c.sphere; return b; };
-    return (this.geo[name] = { list, parts: g.parts, probes: pr, fix: fixtures(name), shadow: stat.length ? caster(stat) : null, shadowParts: mov.map(([p, ix]) => [p, caster(ix)]) });
+    return (this.geo[name] = { list, parts: g.parts, probes: pr, fix: fixtures(name), shadow: stat.length ? caster(stat) : null, shadowParts: [...mov.map(([p, ix]) => [p, caster(ix)]), ...cloth] });
   }
 
   material(mat, modU, vlit, name) {

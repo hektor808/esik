@@ -86,13 +86,13 @@ float bulbShadow(vec3 d, float bias){
 }
 
 void main(){
-  vec3 N0=normalize(vN); if(!gl_FrontFacing) N0=-N0;
+  vec4 vc=max(vCol,0.); vec3 N0=normalize(vN); if(!gl_FrontFacing) N0=-N0;
   vec3 V=normalize(cameraPosition-vP); float ao,rough=uRough,f0=uF0,metal=uMetal; vec3 alb=uTint;
   vec3 e0,e1,c2;
 #if defined(PROBE)
   { vec3 q=N0*N0; ivec3 k=ivec3(N0.x>0.?0:1,N0.y>0.?2:3,N0.z>0.?4:5); e0=uPr0[k.x]*q.x+uPr0[k.y]*q.y+uPr0[k.z]*q.z; e1=uPr1[k.x]*q.x+uPr1[k.y]*q.y+uPr1[k.z]*q.z; c2=uPr2[k.x]*q.x+uPr2[k.y]*q.y+uPr2[k.z]*q.z; c2.z=1.; }
 #elif defined(VLIT)
-  e0=vE0; e1=vE1; c2=vC2;
+  e0=clamp(vE0,0.,${EMAX.toFixed(1)}); e1=clamp(vE1,0.,${EMAX.toFixed(1)}); c2=clamp(vC2,0.,1.); // kenar yumuşatma değeri üçgenin dışına taşırabilir: ince kenarda kara ya da parlak nokta olmasın
 #else
   e0=dec(texture(tLM0,vLm).rgb); e1=dec(texture(tLM1,vLm).rgb); c2=texture(tLM2,vLm).rgb;
 #endif
@@ -100,7 +100,7 @@ void main(){
   vec2 uv=vUv*uScale; vec2 guv=vec2(vP.x+vP.z*.83,vP.y+vP.z*.37)*.17;
   vec3 gr=texture(tGrunge,guv).rgb; float cloud=(gr.r-.5)*2.;
 #if defined(WALL)
-  float h=vCol.a, edge=1.46+.004*sin(vP.x*9.+vP.z*11.)+.003*cloud; float isP=1.-smoothstep(edge-.0015,edge+.0015,h); float band=smoothstep(edge-.0015,edge+.0015,h)*(1.-smoothstep(edge+.022,edge+.0245,h));
+  float h=vc.a, edge=1.46+.004*sin(vP.x*9.+vP.z*11.)+.003*cloud; float isP=1.-smoothstep(edge-.0015,edge+.0015,h); float band=smoothstep(edge-.0015,edge+.0015,h)*(1.-smoothstep(edge+.022,edge+.0245,h));
   vec3 p=texture(tMap,uv).rgb*2.38*uTint, q=texture(tMap2,vUv*uScale2).rgb*uTint2; vec3 pn=texture(tNrm,uv).rgb, qn=texture(tNrm2,vUv*uScale2).rgb;
   float scuff=exp(-h*7.)*.55+.22*exp(-pow((h-1.02)/.16,2.))*smoothstep(-.6,.9,cloud);
   p*=1.-scuff*.55; p=mix(p,p*vec3(.93,.90,.80),.5+.5*cloud);
@@ -116,7 +116,7 @@ void main(){
   #else
   vec3 t=texture(tMap,uv).rgb; vec3 n1=texture(tNrm,uv).rgb;
   #endif
-  alb=t*uTint*vCol.rgb; rough=clamp(n1.b*uRough*vCol.a,.09,1.); nt.xy=(n1.xy*2.-1.)*vec2(1.,-1.)*uBump;
+  alb=t*uTint*vc.rgb; rough=clamp(n1.b*uRough*vc.a,.09,1.); nt.xy=(n1.xy*2.-1.)*vec2(1.,-1.)*uBump;
   #ifdef FLOORY
   { // yürüme izi: ortası cilalı ve soluk, kenarı kirli
     float g1=smoothstep(.25,1.,1.-ao); alb*=mix(vec3(1.),vec3(.36,.33,.30),clamp(g1*.85+.22*cloud*g1,0.,1.)); alb*=1.+.05*cloud; rough=clamp(rough+.25*g1+.07*cloud,.12,1.);
@@ -125,14 +125,14 @@ void main(){
     alb*=mix(vec3(1.),vec3(.50,.44,.38),clamp((1.-ao)*.8,0.,1.)*.7); alb*=1.+.06*cloud;
   #endif
 #elif defined(DECAL)
-  vec4 t=texture(tMap,vUv); alb=t.rgb*uTint*vCol.rgb; rough=uRough;
+  vec4 t=texture(tMap,vUv); alb=t.rgb*uTint*vc.rgb; rough=uRough;
   #ifdef SOLID
    alb=mix(vec3(.35,.31,.24),alb,t.a);
   #else
    alpha=t.a*uAlpha; alpha*=clamp(1.1-.30*max(cloud,0.),0.,1.);
   #endif
 #else
-  alb=uTint*vCol.rgb; rough=clamp(uRough/max(vCol.a,.05),.08,1.); alb*=1.+.05*cloud;
+  alb=uTint*vc.rgb; rough=clamp(uRough/max(vc.a,.05),.08,1.); alb*=1.+.05*cloud;
 #endif
   nt.xy*=uBump; vec3 N=normalize(frame(N0,vP,vUv)*normalize(vec3(nt.xy,1.)));
   // hareketli cisimlerin gölgesi: ışığın yalnızca ilgili kanalından doğrudan payı düş
@@ -184,7 +184,7 @@ void main(){
 #else
   col+=alb*uEm;
 #endif
-  oCol=vec4(col,alpha);
+  oCol=vec4(clamp(col,0.,300.),alpha);
 }`;
 
 const ONE = { value: new THREE.Color(1, 1, 1) };
