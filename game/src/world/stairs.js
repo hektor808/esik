@@ -215,9 +215,11 @@ export function door(g, cx, { part = '', hinge = 1, tone = [1, 1, 1], style = 0,
   g.extrude('frame', [w / 2, 0, 0], EZ, EX, [0, h + f - 0.004, 0], casing, { flip: false, smooth: 35, uo: 1.7 });
   g.extrude('frame', [-w / 2, h, 0], EZ, EY, [w, 0, 0], casing, { flip: true, smooth: 35, uo: 3.1 });
   // kasa iç yüzleri
-  g.quad('frame', [-w / 2, 0, 0.02], [0, 0, -deep - 0.02], [0, h, 0]);
-  g.quad('frame', [w / 2, 0, -deep], [0, 0, deep + 0.02], [0, h, 0]);
-  g.quad('frame', [-w / 2, h, -deep], [w, 0, 0], [0, 0, deep + 0.02]);
+  // ön kenar pervazın epey gerisinde biter: 2 mm arkasındayken arkadaki ışık pervazın önüne sızıyordu. Işık parçası eski boyunda
+  const fr = 0.004, cut = 0.02 - fr, jw = deep + 0.02;
+  g.quad('frame', [-w / 2, 0, fr], [0, 0, cut - jw], [0, h, 0], { chart: g.chart(jw, h), a: cut, uo: cut });
+  g.quad('frame', [w / 2, 0, -deep], [0, 0, jw - cut], [0, h, 0], { chart: g.chart(jw, h) });
+  g.quad('frame', [-w / 2, h, -deep], [w, 0, 0], [0, 0, jw - cut], { chart: g.chart(w, jw) });
   if (!room) { // kapının ardı: karanlık
     const e = -deep - dark, o = { vl: true };
     g.quad('void', [-w / 2, 0, e], [w, 0, 0], [0, h, 0], o); g.quad('void', [-w / 2, 0, -deep], [0, 0, -dark], [0, h, 0], o); g.quad('void', [w / 2, 0, e], [0, 0, dark], [0, h, 0], o);

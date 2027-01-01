@@ -55,7 +55,7 @@ in vec3 vE0; in vec3 vE1; in vec3 vC2;
 layout(location=0) out vec4 oCol;
 uniform sampler2D tLM0,tLM1,tLM2,tMap,tNrm,tMap2,tNrm2,tGrunge;
 uniform vec3 uI0; uniform vec3 uI1; // lamba şiddetleri: (A,B,A+) (B-,A-,kar)
-uniform vec3 uLP[5]; uniform vec4 uWin[2]; uniform vec2 uWinZ; uniform vec3 uT1,uT2; uniform float uEm,uBulbOn;
+uniform vec3 uLP[5]; uniform vec4 uWin[2]; uniform vec2 uWinZ; uniform float uWinK; uniform vec3 uT1,uT2; uniform float uEm,uBulbOn;
 #ifdef PROBE
 uniform vec3 uPr0[6],uPr1[6],uPr2[6];
 #endif
@@ -156,7 +156,7 @@ void main(){
     spec+=(F0+(1.-F0)*fr)*ggx(max(dot(N,H),0.),aa)*vsm(nv,nl,a)*nl*In*vis/d2*uLamp*(i==1?uT1:i==4?uT2:vec3(1.)); }
   // kar ışığının camdaki dikdörtgen yansıması
   vec3 R=reflect(-V,N); vec3 mspec=vec3(0.); float frn=pow(1.-nv,5.); vec3 Fe=F0+(max(vec3(1.-rough),F0)-F0)*frn;
-  if(mY>1e-5){ vec3 mdir=vec3(0.); for(int i=0;i<2;i++){ vec4 wn=uWin[i]; if(wn.w<=0.) continue; float wz=i==0?uWinZ.x:uWinZ.y; vec3 c=vec3(wn.x,wn.z,wz); mdir+=normalize(c-vP); if(R.z*sign(wz-vP.z)<.02) continue; float t=(wz-vP.z)/R.z; vec3 Q=vP+R*t; float bl=t*a*1.6+.03; float sx=1.-smoothstep(-bl*.4,bl,abs(Q.x-wn.x)-wn.y),sy=1.-smoothstep(-bl*.4,bl,abs(Q.y-wn.z)-wn.w); float nrmz=min(1.,(wn.y*wn.w)/(bl*bl*.9+wn.y*wn.w*.6)); mspec+=sx*sy*nrmz; }
+  if(mY>1e-5){ vec3 mdir=vec3(0.); for(int i=0;i<2;i++){ vec4 wn=uWin[i]; if(wn.w<=0.) continue; float wz=i==0?uWinZ.x:uWinZ.y; vec3 c=vec3(wn.x,wn.z,wz); mdir+=normalize(c-vP); if(R.z*sign(wz-vP.z)<.02||(uWinK<0.&&vP.z<wz+.37)) continue; float t=(wz-vP.z)/R.z; vec3 Q=vP+R*t; float bl=t*a*1.6+.03; float sx=1.-smoothstep(-bl*.4,bl,abs(Q.x-wn.x)-wn.y),sy=1.-smoothstep(-bl*.4,bl,abs(Q.y-wn.z)-wn.w); float nrmz=min(1.,(wn.y*wn.w)/(bl*bl*.9+wn.y*wn.w*.6)); mspec+=sx*sy*nrmz; }
     mspec*=Fe*smoothstep(.0,.03,e1.z); dom+=normalize(mdir+1e-4)*mY*.25; ds+=mY*.25; }
   // kabartı: baskın ışık yönüne göre yayınık ışığı eğ
   float rel=1.; if(ds>1e-6){ vec3 D=dom/ds; rel=clamp(1.+(dot(N,D)-dot(N0,D))*1.15,.35,1.6); }
@@ -164,7 +164,7 @@ void main(){
 #ifdef SOFT
   spec*=.12; mspec*=.12;
 #endif
-  spec+=mspec*uMoon*uI1.z; spec+=E/PI*Fe*(1.-rough)*.55*ao;
+  spec+=mspec*uMoon*uI1.z*abs(uWinK); spec+=E/PI*Fe*(1.-rough)*.55*ao;
   // neon
   vec3 nd=uNeon.xyz-vP; float n2=dot(nd,nd); float nl=max(dot(N,nd)/sqrt(n2),0.)*.8+.2; E+=uNeonCol*uNeon.w*nl/(n2+.0035)*.0030;
   if(uBulbOn>.001){ vec3 L=uBulbPos-vP; float d2=dot(L,L),d=sqrt(d2); L/=d; float g0=dot(N0,L); 

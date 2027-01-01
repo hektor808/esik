@@ -60,7 +60,7 @@ export class Live {
     this.sunK = 0; this.strips = []; this.glow = this.makeGlow(); this.veil = this.makeVeil();
     { // şafak: dokuz numaranın iki penceresi; güneşin yeri ışık haritasındakiyle aynı (modules.js SUN)
       const A = FLAT, y = 5 * D.H, cy = (A.wy[0] + A.wy[1]) / 2, h = (A.wy[1] - A.wy[0]) / 2; this.sun = A.win.map(([x, w]) => beam({ win: [x, cy + y, w - 0.06, h - 0.06], z0: A.z1, dir: [(x - SUN[0]) / (A.z1 - SUN[2]), (cy - SUN[1]) / (A.z1 - SUN[2])], len: 4.2, room: [-A.x, y, A.x, y + A.h], col: [1, 0.66, 0.36], k: 0.36 })); const Z = A.z1 + 0.1; this.sun.push(motes(this.sun[0], 260, [-1.6, y + 0.05, Z], [2.3, y + 2.1, Z + 2.9]), motes(this.sun[1], 90, [0.7, y + 0.4, Z], [2.6, y + 2.1, Z + 1.4])); this.group.add(...this.sun); }
-    this.ray = beam({ win: [0, 5 * D.H + 1.03, 0.43, 0.98], z0: -0.30, dir: [0, -0.10], len: 2.0, room: [-D.X, 5 * D.H, D.X, 5 * D.H + D.CEIL], col: [1, 0.88, 0.68], k: 0.16, fall: 1.1, bars: 0 }); this.group.add(this.ray);
+    this.ray = beam({ win: [0, 5 * D.H + 1.03, 0.43, 0.98], z0: -0.30, dir: [0, -0.10], len: 2.0, room: [-D.X, 5 * D.H, D.X, 5 * D.H + D.CEIL], col: [1, 0.90, 0.72], k: 0.16, fall: 1.1, bars: 0 }); this.group.add(this.ray);
   }
   makeBulb(k = 1, lamp = null) { // lamp: bulunduğu yerin lamba rengi yerine kendi rengi (eldeki ampul)
     const g = new Geo('x'); g.color(0.56, 0.42, 0.19, 1.3); g.lathe('metal', [0, 0, 0], [[0.0005, 0], [0.005, 0.0005], [0.009, 0.004], [0.0130, 0.006], [0.0122, 0.0085], [0.0132, 0.011], [0.0122, 0.0135], [0.0132, 0.016], [0.0122, 0.0185], [0.0132, 0.021], [0.0124, 0.0265]], { seg: 22, smooth: 50 });
@@ -105,7 +105,8 @@ void main(){ vec2 p=vec2((vU.x-.5)*1.04,vU.y*2.06); float t=uTime; float f=.5+.5
   hang(it, socketY, x, slot, z) { it.g.visible = true; it.g.position.set(x, slot * D.H + socketY, z); it.g.rotation.set(Math.PI, 0.6, 0); }
 
   update(dt, t, cam, player) {
-    const b = this.b, sun = this.sunK; for (const q of this.sun) { if (q.power) q.power(sun); else { q.visible = sun > 0.01; q.material.uniforms.uPx.value = this.px || 900; } } this.ray.power(b.door9 * 0.5); for (const i of this.items) { if (!i.g.visible) continue; if (i.view) b.light(i.u, player.x, player.y + 1.0, player.z); else if (i.at) b.light(i.u, i.at[0], i.at[1] + 0.06, i.at[2]); else { const p = i.g.position; b.light(i.u, p.x, p.y + (i.dy || 0.06), p.z); } }
+    const b = this.b, sun = this.sunK; for (const q of this.sun) { if (q.power) q.power(sun); else { q.visible = sun > 0.01; q.material.uniforms.uPx.value = this.px || 900; } } { const q = c01((Math.hypot(cam.position.x, cam.position.z + 0.3) - 0.9) / 2.6); this.ray.power(b.door9 * (0.07 + 0.30 * q * q * (3 - 2 * q))); } // uzaktan eşik ışır, içine girince renkler geri gelir
+    for (const i of this.items) { if (!i.g.visible) continue; if (i.view) b.light(i.u, player.x, player.y + 1.0, player.z); else if (i.at) b.light(i.u, i.at[0], i.at[1] + 0.06, i.at[2]); else { const p = i.g.position; b.light(i.u, p.x, p.y + (i.dy || 0.06), p.z); } }
     if (this.prints.length && this.printAt) b.light(this.printU, this.printAt[0], this.printAt[1] + 0.05, this.printAt[2]);
     for (const s of this.strips) { s.I += (s.t - s.I) * (1 - Math.exp(-dt * s.k)); s.u.uI.value = s.I * (s.tv ? 0.55 + 0.45 * Math.abs(Math.sin(Math.floor(t * 2.6 + Math.sin(t * 1.3)) * 12.9898) * 43758.5453 % 1) + 0.06 * Math.sin(t * 23) : 1 + 0.03 * Math.sin(t * 9 + s.gap.position.x)); s.gap.visible = s.fl.visible = s.I > 0.003; }
   }

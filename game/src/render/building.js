@@ -119,7 +119,7 @@ export class Building {
   }
   place(m, slot) {
     m.slot = slot; const y = slot * D.H, f = m.g.fix; m.y = y; m.group.position.y = y; m.casters.position.y = y; m.group.updateMatrixWorld(true);
-    f.lp.forEach((a, i) => m.u.uLP.value[i].set(a[0], a[1] + (a[1] > 90 ? 0 : y), a[2])); f.win.forEach((w, i) => { m.u.uWin.value[i].set(w[0], w[1], w[2] + y, w[3]); m.u.uWinZ.value.setComponent(i, w[4]); });
+    f.lp.forEach((a, i) => m.u.uLP.value[i].set(a[0], a[1] + (a[1] > 90 ? 0 : y), a[2])); f.win.forEach((w, i) => { m.u.uWin.value[i].set(w[0], w[1], w[2] + y, w[3]); m.u.uWinZ.value.setComponent(i, w[4]); }); m.u.uWinK.value = m.name === 'SON' ? -1 : 1; // eksi: yalnız önündekilere yansır (açık kapının kanadı arkada kalır)
     if (f.neon) m.u.uNeon.value.set(f.neon[0], f.neon[1] + y, f.neon[2] + 0.02, 1); else m.u.uNeon.value.set(0, 999, 0, 0);
   }
   remove(m) { this.group.remove(m.group); this.casters.remove(m.casters); this.inst.splice(this.inst.indexOf(m), 1); for (const k in m.mats) if (m.mats[k] !== this.voidM) m.mats[k].dispose(); }
@@ -142,7 +142,7 @@ export class Building {
   }
   light(u, x, y, z) {
     const m = this.moduleAt(x, y, z);
-    if (!m) return null; const s = m.u; u.uI0.value.copy(s.uI0.value); u.uI1.value.copy(s.uI1.value); for (let i = 0; i < 5; i++) u.uLP.value[i].copy(s.uLP.value[i]); for (let i = 0; i < 2; i++) u.uWin.value[i].copy(s.uWin.value[i]); u.uWinZ.value.copy(s.uWinZ.value); u.uNeon.value.copy(s.uNeon.value); if (s.uT1) u.uT1.value.copy(s.uT1.value); else u.uT1.value.setRGB(1, 1, 1); if (s.uT2) u.uT2.value.copy(s.uT2.value); else u.uT2.value.setRGB(1, 1, 1); u.uLamp.value.copy((s.uLamp || G.uLamp).value);
+    if (!m) return null; const s = m.u; u.uI0.value.copy(s.uI0.value); u.uI1.value.copy(s.uI1.value); for (let i = 0; i < 5; i++) u.uLP.value[i].copy(s.uLP.value[i]); for (let i = 0; i < 2; i++) u.uWin.value[i].copy(s.uWin.value[i]); u.uWinZ.value.copy(s.uWinZ.value); u.uWinK.value = s.uWinK.value; u.uNeon.value.copy(s.uNeon.value); if (s.uT1) u.uT1.value.copy(s.uT1.value); else u.uT1.value.setRGB(1, 1, 1); if (s.uT2) u.uT2.value.copy(s.uT2.value); else u.uT2.value.setRGB(1, 1, 1); u.uLamp.value.copy((s.uLamp || G.uLamp).value);
     const near = []; for (const p of m.g.probes) { const a = p.p[0] - x, b = (p.p[1] + m.y - y) * 1.4, c = p.p[2] - z, d = a * a + b * b + c * c; if (near.length < 4) { near.push([d, p]); near.sort((i, j) => i[0] - j[0]); } else if (d < near[3][0]) { near[3] = [d, p]; near.sort((i, j) => i[0] - j[0]); } }
     let W = 0; const f = (this.pf ||= new Float32Array(54)); f.fill(0); for (const [d, p] of near) { const w = 1 / (d * d + 0.002); W += w; for (let i = 0; i < 54; i++) f[i] += p.f[i] * w; }
     for (let d = 0; d < 6; d++) { const k = d * 9; u.uPr0.value[d].set(f[k] / W, f[k + 1] / W, f[k + 2] / W); u.uPr1.value[d].set(f[k + 3] / W, f[k + 4] / W, f[k + 5] / W); u.uPr2.value[d].set(f[k + 6] / W, f[k + 7] / W, 1); }
@@ -151,7 +151,7 @@ export class Building {
 }
 
 const V3 = (n) => Array.from({ length: n }, () => new THREE.Vector3());
-export const lightUniforms = (probe = false) => { const v = (x) => ({ value: x }); const u = { uLmSize: v(1), uI0: v(new THREE.Vector3()), uI1: v(new THREE.Vector3()), uLP: v(V3(5)), uWin: v([new THREE.Vector4(), new THREE.Vector4()]), uWinZ: v(new THREE.Vector2()), uNeon: v(new THREE.Vector4(0, 999, 0, 0)) }; if (probe) { u.uT1 = v(new THREE.Color(1, 1, 1)); u.uT2 = v(new THREE.Color(1, 1, 1)); u.uLamp = v(new THREE.Color().copy(G.uLampS.value)); u.uPr0 = v(V3(6)); u.uPr1 = v(V3(6)); u.uPr2 = v(V3(6)); u.tLM0 = v(null); u.tLM1 = v(null); u.tLM2 = v(null); } return u; };
+export const lightUniforms = (probe = false) => { const v = (x) => ({ value: x }); const u = { uLmSize: v(1), uI0: v(new THREE.Vector3()), uI1: v(new THREE.Vector3()), uLP: v(V3(5)), uWin: v([new THREE.Vector4(), new THREE.Vector4()]), uWinZ: v(new THREE.Vector2()), uWinK: v(1), uNeon: v(new THREE.Vector4(0, 999, 0, 0)) }; if (probe) { u.uT1 = v(new THREE.Color(1, 1, 1)); u.uT2 = v(new THREE.Color(1, 1, 1)); u.uLamp = v(new THREE.Color().copy(G.uLampS.value)); u.uPr0 = v(V3(6)); u.uPr1 = v(V3(6)); u.uPr2 = v(V3(6)); u.tLM0 = v(null); u.tLM1 = v(null); u.tLM2 = v(null); } return u; };
 
 function compact(at, ix) { // yalnız kullanılan köşelerle ayrı tamponlar (şekil değiştiren kumaş)
   const map = new Map(), I = []; for (const i of ix) { let k = map.get(i); if (k === undefined) map.set(i, k = map.size); I.push(k); } const A = {};
