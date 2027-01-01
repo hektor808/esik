@@ -8,16 +8,16 @@ import { Post } from './render/post.js';
 import { World, slotOf, treadY } from './engine/world.js';
 import { Input } from './engine/input.js';
 import { Player, damp } from './engine/player.js';
-import { Lamps, LAMP, LAMP_POWER } from './engine/lamps.js';
+import { Lamps, LAMP_POWER } from './engine/lamps.js';
 import { Shadows } from './engine/shadow.js';
 import { Live, SOCKET } from './engine/live.js';
 import { Her } from './engine/her.js';
+import { Hands } from './engine/hands.js';
 import { ManShadow } from './engine/man.js';
 import { Audio } from './audio/audio.js';
 import { Story } from './story/story.js';
 import { UI, store } from './ui.js';
 
-const M4V = new THREE.Vector3();
 const DEF = { vol: 0.9, sens: 1, bright: 1, quality: 'auto', sub: 1, bob: 1, invert: false, ch: 1, done: 0 };
 const Q = { low: { scale: 0.64, aa: 2, sh: 512, face: 256, bulbSh: false }, mid: { scale: 0.85, aa: 2, sh: 768, face: 384, bulbSh: true }, high: { scale: 1, aa: 4, sh: 1024, face: 512, bulbSh: true } };
 
@@ -32,7 +32,7 @@ class Game {
     const b = this.b = new Building(r); this.audio = new Audio(this); this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(72, 1, 0.035, 60);
     await Promise.all([b.loadProps().then(tick), b.textures(tick), ...ALL.map((m) => b.lightmap(m).then(tick)), this.audio.fetch(tick)]);
     await this.nap(); this.world = new World(b); this.world.prepare(); this.live = new Live(b); this.live.build(); tick(); await this.nap();
-    this.in = new Input(cv); this.player = new Player(this.cam, this.world, this.in); this.lamps = new Lamps(b); this.shadows = new Shadows(r); this.her = new Her(this); this.man = new ManShadow(); this.post = new Post(r); this.scene.add(b.group, this.live.group); this.eyeU = lightUniforms(true); this.story = new Story(this); this.player.onStep = (f, st, run) => this.audio.step(f, st, run); this.applyAll(); this.hook(); tick();
+    this.in = new Input(cv); this.player = new Player(this.cam, this.world, this.in); this.lamps = new Lamps(b); this.shadows = new Shadows(r); this.her = new Her(this); this.hands = new Hands(this); this.man = new ManShadow(); this.post = new Post(r); this.scene.add(b.group, this.live.group); this.eyeU = lightUniforms(true); this.story = new Story(this); this.player.onStep = (f, st, run) => this.audio.step(f, st, run); this.applyAll(); this.hook(); tick();
     // ilk karelerde takılma olmasın: bütün malzemeleri ve kopyaları önden çiz
     for (const it of this.live.items) it.g.visible = true; this.world.seeAll = true; for (const mode of ['loop', 'normal']) { this.world.use(mode); if (mode === 'loop') this.world.loop(2); for (const m of b.inst) m.group.visible = true; await this.r.compileAsync?.(this.scene, this.cam).catch?.(() => {}); const fc = []; this.scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { fc.push(o); o.frustumCulled = false; } }); this.post.size(64, 36); G.uBulbOn.value = 0; this.shadows.bulb(b.casters, new THREE.Vector3(0, 5, 1), null, this.cam); this.post.render(this.scene, this.cam); for (const o of fc) o.frustumCulled = true; await this.nap(); } this.world.normal(); this.world.seeAll = false; for (const it of this.live.items) it.g.visible = false; tick();
     await document.fonts?.ready; this.resize(); ui.progress(1); this.last = performance.now(); this.title(); requestAnimationFrame((t) => this.frame(t)); setTimeout(() => ui.on('load', false), 250);
@@ -84,7 +84,7 @@ class Game {
   esc() { if (this.ui.el('opts').classList.contains('on')) { this.ui.on('opts', false); store.set(this.S); } else if (this.state === 'play') this.pause(); else if (this.state === 'pause') this.unpause(); }
 
   resetScene() {
-    this.spots.length = 0; this.lamps.reset(); this.lamps.broken.clear(); this.her.off(); this.her.onCatch = this.her.onPass = this.her.onStep = null; this.inv = {}; this.view = { bag: 0, hand: 0, shoes: 0 }; for (const k of ['bag', 'hand', 'shoes']) this.view[k + 'N'] = 0; const L = this.live; L.hide(...L.items); for (const m of L.nineM) m.visible = false; for (const s of [...L.strips]) L.dropStrip(s); L.clearPrints(); L.glow.visible = false; this.world.extra.length = 0; this.safe = false; this.bulbPow = this.bulbT = 0; G.uBulbOn.value = 0; G.uDawn.value = 0; this.moon = 1; const b = this.b; b.room = { bulb: 1, fire: 1 }; b.flat = { bulb: 0, sun: 0 }; b.spill = 0; Object.assign(this.fx, { cold: 0, blink: 0, peep: 0, cover: 0 }); const p = this.player; p.h = 1.62; p.stand = 0; p.canMove = p.canLook = true; p.slow = 1; p.tw = null; p.roll = p.lean = 0; this.expBias = 1; this.fov = 72; this.setFov(); this.world.showFlat = false; this.brown = 1; this.reach = this.twist = 0; this.bulbAt = null; this.expK = 1; G.uMoon.value.setRGB(0.10, 0.17, 0.30); this.roomOn = true; this.fireK = 1; this.man.on = true; this.tail = null;
+    this.spots.length = 0; this.lamps.reset(); this.lamps.broken.clear(); this.her.off(); this.her.onCatch = this.her.onPass = this.her.onStep = null; this.inv = {}; this.view = { bag: 0, hand: 0, shoes: 0 }; for (const k of ['bag', 'hand', 'shoes']) this.view[k + 'N'] = 0; const L = this.live; L.hide(...L.items); for (const m of L.nineM) m.visible = false; for (const s of [...L.strips]) L.dropStrip(s); L.clearPrints(); L.glow.visible = false; this.world.extra.length = 0; this.safe = false; this.bulbPow = this.bulbT = 0; G.uBulbOn.value = 0; G.uDawn.value = 0; this.moon = 1; const b = this.b; b.room = { bulb: 1, fire: 1 }; b.flat = { bulb: 0, sun: 0 }; b.spill = 0; Object.assign(this.fx, { cold: 0, blink: 0, peep: 0, cover: 0 }); const p = this.player; p.h = 1.62; p.stand = 0; p.canMove = p.canLook = true; p.slow = 1; p.tw = null; p.roll = p.lean = 0; this.expBias = 1; this.fov = 72; this.setFov(); this.world.showFlat = false; this.brown = 1; this.reach = this.twist = 0; this.hands.reset(); this.expK = 1; G.uMoon.value.setRGB(0.10, 0.17, 0.30); this.roomOn = true; this.fireK = 1; this.man.on = true; this.tail = null;
     for (const m of this.world.sets.normal.inst) for (const k in m.parts) { const q = m.parts[k]; q.visible = true; if (/^z\d$/.test(k)) q.rotation.set(0, 0, -1.5); else if (k === 'kapak') q.rotation.set(0, 0, 0); } this.flaps = {}; L.hang(L.bulbK, SOCKET.K, 0.05, -1, -2.25); L.bulbK.on(1); this.setSheet(0);
   }
   setSheet(f) { // kumaş karesi: 0 oturan biri var, 14 boş koltuk
@@ -105,7 +105,7 @@ class Game {
     P.update(dt, t); if (this.state === 'title' || this.state === 'intro') { this.cam.position.set(...this.titlePose); this.cam.rotation.set(0, 0, 0); this.cam.updateMatrixWorld(true); } this.world.update(dt, P, this.audio); const s = slotOf(P.y); this.her.update(dt, t); this.man.update(dt, P, this.her); this.lamps.update(dt, s, this.world.mode === 'loop');
     // oda ışıkları
     const fl = 0.86 + 0.09 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1) + 0.05 * Math.sin(t * 17.7) * Math.sin(t * 11.3); this.roomLv = damp(this.roomLv ?? 1, this.roomOn ? 1 : 0, this.roomOn ? 14 : 9, dt); b.room.bulb = this.roomLv * (1 + 0.01 * Math.sin(t * 57) + 0.015 * Math.sin(t * 2.9) * Math.sin(t * 4.7)) * (this.brown ?? 1); this.fireLv = damp(this.fireLv ?? 1, this.fireK, 0.8, dt); b.room.fire = fl * this.fireLv; this.live.bulbK.on(b.room.bulb); b.moon = this.moon; const rd = this.world.roomDoor; b.spill = rd && rd.slot === -1 ? Math.min(1, Math.max(0, (rd.a - 0.02) / 1.4)) ** 0.8 : 0; b.update(); 
-    this.viewModel(dt, t); this.live.update(dt, t, this.cam, P); this.expose(dt); this.pick(dt);
+    this.hands.update(dt, t); this.live.update(dt, t, this.cam, P); this.expose(dt); this.pick(dt);
     fx.fade += (fx.fadeT - fx.fade) * (1 - Math.exp(-dt * fx.fadeK * 2.2)); if (Math.abs(fx.fade - fx.fadeT) < 0.004) fx.fade = fx.fadeT; this.audio.update(dt, this.cam, P); this.ui.update(dt); if (this.in.isTouch) this.ui.on('touch', this.state === 'play' && fx.fade < 0.9); this.in.end();
   }
   // göz uyumu: bulunduğun yerin ışığından
@@ -113,20 +113,6 @@ class Game {
     const P = this.player, u = this.eyeU, c = this.cam.position; this.b.light(u, c.x, c.y - 0.25, c.z); let L = 0, M = 0; for (let d = 0; d < 6; d++) { const a = u.uPr0.value[d], e = u.uPr1.value[d]; L += a.x * u.uI0.value.x + a.y * u.uI0.value.y * (u.uT1.value.b < 0.5 ? 0.35 : 1) + a.z * u.uI0.value.z + e.x * u.uI1.value.x + e.y * u.uI1.value.y; M += e.z * u.uI1.value.z; }
     const E = L / 6 * LAMP_POWER * 0.70 + M / 6 * 0.17 + this.bulbPow * 0.075 + 1e-4; this.E = E; const tg = Math.min(5.4, Math.max(0.82, Math.pow(0.55 / E, 0.45))); this.expT = tg; const k = tg > this.exp ? 0.42 : 3.2; this.exp += (tg - this.exp) * (1 - Math.exp(-dt * k * (this.expK || 1))); const dark = Math.min(1, Math.max(0, (this.exp - 2.2) / 2.8)); const f = this.post.fin.uniforms, fx = this.fx;
     f.uExp.value = this.exp * this.S.bright * (this.expBias || 1); f.uGamma.value = 1.15 - 0.05 * dark; f.uTime.value = this.t; f.uBloom.value = fx.bloom; f.uHal.value = 0.05; f.uGrain.value = 0.72 + 0.25 * dark; f.uVig.value = fx.vig + 0.1 * dark + this.her.near * 0.10; f.uCold.value = Math.min(1, dark * 0.10 + fx.cold + this.her.near * 0.28); f.uFade.value = fx.fade; f.uBlink.value = fx.blink; f.uPeep.value = fx.peep; f.uCover.value = fx.cover; f.uSat.value = 1.20; f.uCA.value = 0.010 + this.her.near * 0.02;
-  }
-  // bakışa bağlı el, torba, ayakkabı
-  viewModel(dt, t) {
-    const L = this.live, V = this.view, c = this.cam, P = this.player; L.view.position.copy(c.position); L.view.quaternion.copy(c.quaternion); const k = 0.5, sx = P.sway[0], sy = P.sway[1], bo = Math.sin(P.bob) * 0.011 * P.amp, bo2 = -Math.abs(Math.sin(P.bob)) * 0.014 * P.amp, br = Math.sin(t * 1.3) * 0.0025;
-    const put = (name, it, x, y, z, rx, ry, rz, K = k) => { V[name] = damp(V[name], V[name + 'N'] || 0, 5, dt); const on = V[name] > 0.01; it.g.visible = on; if (!on) return false; const d = (1 - V[name]) * 0.34; it.g.position.set((x + bo - sx * 0.02) * K, (y + bo2 + br + sy * 0.014 - d) * K, z * K); it.g.scale.setScalar(K); it.g.rotation.set(rx + sy * 0.04, ry - sx * 0.05, rz - sx * 0.05 + bo * 1.5, 'YXZ'); return true; };
-    put('bag', L.bagV, -0.33, -0.34, -0.60, 0.05, 0.4, 0.04 + Math.sin(P.bob) * 0.05 * P.amp); put('shoes', L.shoesV, -0.285, -0.135, -0.52, 0.06, 0.10, 0.06);
-    const h = put('hand', L.hand, 0.235, -0.235, -0.46, 0.10, 0.12, -0.10), hb = L.handBulb.g, hg = L.hand.g; hb.visible = h; if (h) { hb.position.copy(hg.position); hb.quaternion.copy(hg.quaternion); hb.scale.setScalar(k); hb.translateY(-0.012 * k); }
-    const near = (it, b0) => { const s = it.g.scale.x; for (const m of it.parts) m.material.uniforms.uBK.value = b0 * s * s; }; near(L.hand, 0.30); near(L.shoesV, 0.5); near(L.bagV, 0.5);
-    const R = h ? this.reach || 0 : 0; if (R > 0.001) { // duya uzan, çevir, bırak, çevir
-      const S = this.reachAt, c0 = (this.twist || 0) / 0.72, f = c0 % 1, sm = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); }, turn = sm(f / 0.62), back = sm((f - 0.62) / 0.38), e = sm(R), M = (this.m4 ||= [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Euler()]), ins = 0.020 * (1 - Math.min(1, this.hold * 1.05)); M[0].copy(c.matrixWorld).invert();
-      const go = (o, y, rx, ry) => { M[1].makeRotationFromEuler(M[5].set(rx, ry, 0, 'YXZ')).setPosition(S.x, S.y - ins - y, S.z).premultiply(M[0]); M[1].decompose(M[2], M[3], M[4]); o.position.lerp(M[2], e); o.quaternion.slerp(M[3], e); o.scale.setScalar(k + (1 - k) * e); }; go(hg, 0.104, -0.10, 1.05 - (turn - back) * 0.62); go(hb, 0, Math.PI, (Math.floor(c0) + turn) * 0.85); }
-    if (h) { hb.updateWorldMatrix(true, false); G.uBulbPosV.value.set(0, 0.073, 0).applyMatrix4(hb.matrixWorld); }
-    this.bulbPow = damp(this.bulbPow, this.bulbT, 1.6, dt); if (this.bulbPow < 0.002 && !this.bulbT) this.bulbPow = 0; const on = h && !this.bulbAt ? this.bulbPow : this.bulbAt ? this.bulbPow : 0; L.handBulb.on(on * 0.9);
-    const w = on * (1 + 0.03 * Math.sin(t * 13) * Math.sin(t * 5.3) + 0.012 * Math.sin(t * 61)); G.uBulbOn.value = w; L.glow.visible = on > 0.01; if (on > 0.001) { const p = this.bulbPos ||= new THREE.Vector3(); if (this.bulbAt) p.copy(this.bulbAt); else { p.set(0.235 + bo, -0.17 + bo2, -0.46).applyQuaternion(c.quaternion).add(c.position); if (R > 0) { hb.updateWorldMatrix(true, false); p.lerp(M4V.set(0, 0.073, 0).applyMatrix4(hb.matrixWorld), R); } } G.uBulbPos.value.copy(p); G.uBulbCol.value.copy(LAMP).multiplyScalar(0.62); L.glow.position.copy(this.bulbAt ? p : this.glowP ||= new THREE.Vector3()); if (!this.bulbAt) { L.handBulb.g.updateWorldMatrix(true, false); L.glow.position.set(0, 0.073, 0).applyMatrix4(L.handBulb.g.matrixWorld); } L.glow.scale.setScalar(this.bulbAt ? 0.7 : 0.36); L.glow.material.uniforms.uI.value = on; }
   }
   // bakılan şey
   pick(dt) {

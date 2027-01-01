@@ -146,7 +146,9 @@ void main(){
   float w[5]; w[0]=e0.x*uI0.x; w[1]=e0.y*uI0.y; w[2]=e0.z*uI0.z; w[3]=e1.x*uI1.x; w[4]=e1.y*uI1.y;
   float Y=w[0]+w[1]+w[2]+w[3]+w[4]; vec3 ch=vec3(c2.x*2.,0.,c2.y*2.); ch.y=(1.-.2126*ch.x-.0722*ch.z)/.7152; ch=max(ch,0.);
   float w1=w[1],w2=w[2];
-  float mY=e1.z*uI1.z; float nv=max(dot(N,V),.02); vec3 F0=mix(vec3(f0),alb,metal); float a=max(rough*rough,.006); vec3 spec=vec3(0.); vec3 dom=vec3(0.); float ds=0.;
+  float mY=e1.z*uI1.z; float nv=max(dot(N,V),.02); vec3 F0=mix(vec3(f0),alb,metal); float a=max(rough*rough,.006);
+  { vec3 nx=dFdx(N),ny=dFdy(N); float kr=min(.5*(dot(nx,nx)+dot(ny,ny)),.20); a=sqrt(a*a+kr); rough=sqrt(a); } // ince pahlarda ve kabartıda parlama tırtıklanmasın
+  vec3 spec=vec3(0.); vec3 dom=vec3(0.); float ds=0.;
   for(int i=0;i<5;i++){ if(w[i]<1e-5) continue; vec3 L=uLP[i]-vP; float d2=dot(L,L),d=sqrt(d2); L/=d; dom+=L*w[i]; ds+=w[i];
     float nl=dot(N,L); if(nl<=0.) continue; float Ea=max(dot(N0,L),.02)/d2; float ei=i==0?e0.x:i==1?e0.y:i==2?e0.z:i==3?e1.x:e1.y; float In=i==0?uI0.x:i==1?uI0.y:i==2?uI0.z:i==3?uI1.x:uI1.y;
     float vis=smoothstep(.34,.78,ei/Ea); if(vis<=0.||uLP[i].y>90.) continue; vec3 H=normalize(L+V); float aa=clamp(a+.05/d,0.,1.); float fr=pow(1.-max(dot(V,H),0.),5.);
@@ -173,6 +175,9 @@ void main(){
     vec3 b=uBulbCol*uBulbOn*uBK/(d2+.01);
     E+=b*(nlb*sh+.055*ao/(1.+.15*d2)*d2*.5+.02*ao); vec3 H=normalize(L+V); float fr=pow(1.-max(dot(V,H),0.),5.); spec+=(F0+(1.-F0)*fr)*ggx(max(dot(N,H),0.),clamp(a+.02/d,0.,1.))*vsm(nv,max(nlb,.02),a)*nlb*sh*b; }
   vec3 col=alb*(1.-metal)*E/PI+spec;
+#ifdef SKIN
+  col+=uBulbCol*uBulbOn*vUv.x*vec3(1.,.27,.085)*1.5; // ampulün ete sızan kızıllığı (yol uzunluğu uv.x'e işli)
+#endif
 #ifdef TULLE
   { float fv=abs(dot(N0,V)); alpha=mix(alpha,1.,.55*pow(1.-fv,1.5)); col+=alb*(uMoon*uI1.z+uLamp*uT1*uI0.y*.5)*uEm*(.45+.75*fv*fv); }
 #else
@@ -187,7 +192,7 @@ const white = (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128,
 export function surface(modU, o = {}) {
   const d = {};
   if (o.probe) d.PROBE = 1; else if (o.vlit) d.VLIT = 1; if (o.wall) d.WALL = 1; else if (o.decal) d.DECAL = 1; else if (o.map) d.MAPPED = 1;
-  if (o.floor) d.FLOORY = 1; if (o.nuv) d.NUV = 1; if (o.wuv) d.WUV = 1; if (o.solid) d.SOLID = 1; if (o.tulle) d.TULLE = 1; if (o.soft) d.SOFT = 1; if (o.viewm) d.VIEWM = 1;
+  if (o.floor) d.FLOORY = 1; if (o.nuv) d.NUV = 1; if (o.wuv) d.WUV = 1; if (o.solid) d.SOLID = 1; if (o.tulle) d.TULLE = 1; if (o.soft) d.SOFT = 1; if (o.viewm) d.VIEWM = 1; if (o.skin) d.SKIN = 1;
   const m = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: d,
     uniforms: {

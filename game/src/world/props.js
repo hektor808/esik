@@ -1,8 +1,8 @@
 // Yontulmuş eşyaların (assets/geo/*.json) çözülmesi.
 export const PROPS = {};
 export const BAKED = ['shoe_man', 'boot_kid', 'slipper', 'shoe_rubber', 'sheet_chair', 'sheet_sofa', 'sheet_table', 'sheet_stand'];   // modüllere pişenler
-export const LIVE = ['shoe_lady', 'bag', 'hand', 'lady_body', 'man_body', 'man_leg'];   // oyunda hareket edenler
-export async function loadProps(read, names = [...BAKED, ...LIVE]) { await Promise.all(names.map(async (n) => { PROPS[n] ||= decode(await read('geo/' + n + '.json')); })); return PROPS; }
+export const LIVE = ['shoe_lady', 'bag', 'el_hold', 'el_screw', 'el_press', 'el_hook', 'el_pen', 'lady_body', 'man_body', 'man_leg'];   // oyunda hareket edenler
+export async function loadProps(read, names = [...BAKED, ...LIVE]) { await Promise.all(names.map(async (n) => { const d = await read('geo/' + n + '.json'); PROPS[n] ||= d.parts ? Object.fromEntries(Object.entries(d.parts).map(([k, v]) => [k, decode(v)])) : decode(d); })); return PROPS; }
 const bytes = (s) => { if (typeof Buffer !== 'undefined') return new Uint8Array(Buffer.from(s, 'base64')); const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 export function decode(d) {
   const n = d.n, q = new Uint16Array(bytes(d.pos).buffer), pos = new Float32Array(n * 3), nb = new Int8Array(bytes(d.nrm).buffer), nrm = new Float32Array(n * 3), cb = bytes(d.col), col = new Float32Array(n * 4);

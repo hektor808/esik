@@ -19,7 +19,7 @@ export async function asset(path, kind) {
 }
 export const bitmap = async (path) => createImageBitmap(await asset(path, 'blob'), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 
-export const TEX = { color: ['terrazzo_c', 'paint_c', 'plaster_c', 'wood_c', 'parquet_c', 'roller_c', 'weave_c', 'signs', 'rugs', 'tulle'], data: ['terrazzo_n', 'paint_n', 'plaster_n', 'wood_n', 'parquet_n', 'weave_n', 'grunge', 'sky'] };
+export const TEX = { color: ['terrazzo_c', 'paint_c', 'plaster_c', 'wood_c', 'parquet_c', 'roller_c', 'weave_c', 'knit_c', 'signs', 'rugs', 'tulle'], data: ['terrazzo_n', 'paint_n', 'plaster_n', 'wood_n', 'parquet_n', 'weave_n', 'knit_n', 'grunge', 'sky'] };
 const SKIP = new Set(['decal', 'sign', 'dial', 'glow', 'globe', 'neon', 'frost', 'sky', 'tulle', 'void', 'brick']); // elde ampul gölgesine girmeyenler
 
 export class Building {

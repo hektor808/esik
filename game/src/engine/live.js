@@ -14,6 +14,7 @@ function fromGeo(g) { // malzeme -> geometri
   const A = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n), p = A(g.pos, 3), n = A(g.nrm, 3), c = A(g.col, 4), u = A(g.uv, 2), by = {};
   for (const [k, ix] of g.groups) { const m = k.split('@')[0]; (by[m] ||= []).push(...ix); } return Object.entries(by).map(([m, ix]) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', p); b.setAttribute('normal', n); b.setAttribute('color', c); b.setAttribute('uv', u); b.setIndex(ix); b.computeBoundingSphere(); return [m, b]; });
 }
+const round = (p, k) => { const o = [], at = (i) => p[Math.min(p.length - 1, Math.max(0, i))]; for (let i = 0; i < p.length - 1; i++) for (let j = 0; j < k; j++) { const t = j / k, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)]; o.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3))); } o.push(p[p.length - 1]); return o; }; // kesiti Catmull-Rom ile sıklaştır
 export const SOCKET = { T3: D.LAMP_A[1] + 0.045 + 0.016, K: ROOM.lamp[1] + 0.085 + 0.016, N9: FLAT.lamp[1] + 0.085 + 0.016 };
 
 export class Live {
@@ -21,7 +22,7 @@ export class Live {
   // ışığını sondalardan alan nesne
   item(parts, { at = null, mat = {} } = {}) {
     const u = lightUniforms(true), g = new THREE.Group(); for (const [kind, b, over] of parts) { let m;
-      if (kind === 'glass') m = bulbGlass(); else if (kind === 'cloth') m = surface(u, { probe: 1, map: this.T.weave_c, nrm: this.T.weave_n, scale: 7, rough: 1, bump: 0.3, f0: 0.02, soft: 1, double: 1, ...mat, ...over }); else if (kind === 'decal' || kind === 'sign') m = surface(u, { probe: 1, decal: 1, solid: kind === 'sign', map: this.T.signs, rough: 0.7, ...mat, ...over }); else m = surface(u, { probe: 1, tint: [1, 1, 1], rough: 0.5, ...mat, ...over });
+      if (kind === 'glass') m = bulbGlass(); else if (kind === 'ten') m = surface(u, { probe: 1, skin: 1, rough: 0.60, f0: 0.030, ...mat, ...over }); else if (kind === 'orgu') m = surface(u, { probe: 1, map: this.T.knit_c, nrm: this.T.knit_n, scale: 6.13, rough: 1, f0: 0.02, soft: 1, ...mat, ...over }); else if (kind === 'kol') m = surface(u, { probe: 1, map: this.T.weave_c, nrm: this.T.weave_n, scale: 1.9, rough: 1, bump: 0.7, f0: 0.02, soft: 1, ...mat, ...over }); else if (kind === 'cloth') m = surface(u, { probe: 1, map: this.T.weave_c, nrm: this.T.weave_n, scale: 7, rough: 1, bump: 0.3, f0: 0.02, soft: 1, double: 1, ...mat, ...over }); else if (kind === 'decal' || kind === 'sign') m = surface(u, { probe: 1, decal: 1, solid: kind === 'sign', map: this.T.signs, rough: 0.7, ...mat, ...over }); else m = surface(u, { probe: 1, tint: [1, 1, 1], rough: 0.5, ...mat, ...over });
       const me = new THREE.Mesh(b, m); if (m.transparent) me.renderOrder = kind === 'glass' ? 6 : 2; g.add(me); }
     const it = { g, u, parts: g.children, at, lit: null }; g.visible = false; this.group.add(g); this.items.push(it); return it;
   }
@@ -32,9 +33,11 @@ export class Live {
     { const g = new Geo('x'); F.stool(g, 0, 0, 0.46, 0); this.stool = this.item(fromGeo(g)); } { const g = new Geo('x'); F.chair(g); this.chair = this.item(fromGeo(g)); }
     this.bulb = this.makeBulb(); this.bulbK = this.makeBulb(); this.bulbT = this.makeBulb(); this.bulbN = this.makeBulb();
     // el ve çöp: bakışa bağlı, küçültülüp yaklaştırılmış
-    this.view = new THREE.Group(); this.hand = this.item([['misc', fromProp(P.hand)]], { mat: { rough: 0.62, bulb: 0.05, viewm: 1 } }); this.handBulb = this.makeBulb(0.02); this.bagV = this.item([['misc', fromProp(P.bag)]], { mat: { rough: 0.34, viewm: 1 } }); this.bagV.parts[0].position.y = -0.515; this.shoesV = this.item([['misc', fromProp(P.shoe_lady)], ['misc', fromProp(mirror(P.shoe_lady))], ['misc', fromProp(mirror(P.hand)), { rough: 0.62 }]], { mat: { rough: 0.40, bulb: 0.5, viewm: 1 } });
-    { const [a, b] = this.shoesV.parts; for (const q of [a, b]) q.rotation.order = 'YXZ'; a.position.set(0.030, -0.030, -0.050); a.rotation.set(-Math.PI / 2 + 0.10, Math.PI + 1.15, 0.03); b.position.set(0.012, -0.042, 0); b.rotation.set(-Math.PI / 2 + 0.16, Math.PI + 0.95, -0.05); } // ökçelerinden tutulmuş, burunları aşağıda
-    for (const i of [this.hand, this.handBulb, this.bagV, this.shoesV]) { i.view = true; this.view.add(i.g); } this.group.add(this.view);
+    const el = (n, f = (d) => d) => ['ten', 'orgu', 'kol'].map((k) => [k, fromProp(f(P['el_' + n][k]))]), vm = { viewm: 1, bulb: 0.05 };
+    this.view = new THREE.Group(); this.hand = this.item(el('hold'), { mat: vm }); this.handS = this.item(el('screw'), { mat: vm }); this.handP = this.item(el('press'), { mat: vm }); this.handBulb = this.makeBulb(0.02); this.bagV = this.item([['misc', fromProp(P.bag)]], { mat: { rough: 0.34, viewm: 1 } }); this.bagV.parts[0].position.y = -0.515; this.shoesV = this.item([['misc', fromProp(P.shoe_lady)], ['misc', fromProp(mirror(P.shoe_lady))], ...el('hook', mirror)], { mat: { bulb: 0.5, viewm: 1 } });
+    { const [a, b] = this.shoesV.parts; for (const q of [a, b]) { q.rotation.order = 'YXZ'; q.material.uniforms.uRough.value = 0.40; } a.position.set(0.026, 0.030, 0.006); a.rotation.set(-Math.PI / 2 + 0.10, Math.PI + 0.10, 0.03); b.position.set(-0.026, 0.028, 0.000); b.rotation.set(-Math.PI / 2 + 0.16, Math.PI - 0.14, -0.05); } // ökçelerinden tutulmuş, burunları aşağıda
+    this.handW = this.item(el('pen')); // yazan el: dünyada durur
+    for (const i of [this.hand, this.handS, this.handP, this.handBulb, this.bagV, this.shoesV]) { i.view = true; this.view.add(i.g); } this.group.add(this.view);
     // zil tablosunda 9'a dönen kartlar, defterdeki çentik
     { const g = new Geo('x'); F.decal(g, 'zil9', 0, 0, { s: 1.22, z: 0, mat: 'sign' }); const [[, geo]] = fromGeo(g); this.nines = this.item(Array.from({ length: 8 }, () => ['sign', geo])); this.nineM = [...this.nines.parts]; }
     { const g = new Geo('x'); F.decal(g, 'tik', 0, 0, { s: 1, z: 0 }); this.tick = this.item(fromGeo(g)); }
@@ -44,7 +47,7 @@ export class Live {
   makeBulb(k = 1) {
     const g = new Geo('x'); g.color(0.56, 0.42, 0.19, 1.3); g.lathe('metal', [0, 0, 0], [[0.0005, 0], [0.005, 0.0005], [0.009, 0.004], [0.0130, 0.006], [0.0122, 0.0085], [0.0132, 0.011], [0.0122, 0.0135], [0.0132, 0.016], [0.0122, 0.0185], [0.0132, 0.021], [0.0124, 0.0265]], { seg: 22, smooth: 50 });
     g.color(0.25, 0.25, 0.25, 1); g.lathe('misc', [0, 0.030, 0], [[0.0045, 0], [0.0035, 0.020], [0.0022, 0.030], [0.0005, 0.031]], { seg: 10 }); const fil = new Geo('y'), p = []; for (let i = 0; i <= 30; i++) { const a = (i / 30 - 0.5) * 4.6; p.push([Math.sin(a) * 0.0115, 0.0685 + Math.cos(i * 1.57) * 0.0011, Math.cos(a) * 0.0115]); } fil.sweep('fil', p, [[-0.00045, -0.00045], [0.00045, -0.00045], [0.00045, 0.00045], [-0.00045, 0.00045]], { caps: false });
-    const gl = new Geo('z'), pr = [[0.0124, 0.025], [0.0134, 0.032], [0.0165, 0.041], [0.0222, 0.051], [0.0278, 0.0615], [0.0300, 0.073], [0.0285, 0.0850], [0.0238, 0.0945], [0.0160, 0.1012], [0.0080, 0.1040], [0.0005, 0.1046]]; gl.lathe('glass', [0, 0, 0], pr, { seg: 30, smooth: 80 });
+    const gl = new Geo('z'), pr = [[0.0124, 0.025], [0.0134, 0.032], [0.0165, 0.041], [0.0222, 0.051], [0.0278, 0.0615], [0.0300, 0.073], [0.0285, 0.0850], [0.0238, 0.0945], [0.0160, 0.1012], [0.0080, 0.1040], [0.0005, 0.1046]]; gl.lathe('glass', [0, 0, 0], round(pr, 3), { seg: 48, smooth: 80 });
     const it = this.item([...fromGeo(g).map(([m, b]) => [m, b, m === 'metal' ? { rough: 0.35, metal: 0.8, bulb: 0.02 * k } : { bulb: 0.02 * k }]), ...fromGeo(gl)]);
     const fm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'precision highp float; uniform vec3 uLamp; uniform float uOn; layout(location=0) out vec4 o; void main(){ float k=clamp(uOn,0.,4.); o=vec4(vec3(.05,.045,.04)+uLamp*vec3(1.,min(1.,.35+k),min(1.,.1+k))*k*34.,1.); }', uniforms: { uLamp: G.uLamp, uOn: { value: 0 } } });
     const fe = new THREE.Mesh(fromGeo(fil)[0][1], fm); it.g.add(fe); it.gu = it.parts.find((m) => m.material.uniforms.uDead).material.uniforms; it.fu = fm.uniforms; it.on = (v) => { it.gu.uOn.value = v; it.fu.uOn.value = v; }; return it;
@@ -61,7 +64,7 @@ export class Live {
   }
   dropStrip(s) { this.group.remove(s.gap, s.fl); const i = this.strips.indexOf(s); if (i >= 0) this.strips.splice(i, 1); }
   makeGlow() { // ampulün çevresindeki sıcak pus
-    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'out vec2 vU; void main(){ vU=uv*2.-1.; vec4 c=viewMatrix*modelMatrix*vec4(0.,0.,0.,1.); c.xy+=position.xy*.5; gl_Position=projectionMatrix*c; }', fragmentShader: 'precision highp float; in vec2 vU; layout(location=0) out vec4 o; uniform vec3 uLamp; uniform float uI; void main(){ float r=length(vU); float a=exp(-r*r*5.)*.5+exp(-r*9.)*1.2; a*=1.-smoothstep(.7,1.,r); o=vec4(uLamp*uI*a*.10,1.); }', uniforms: { uLamp: G.uLamp, uI: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'out vec2 vU; void main(){ vU=uv*2.-1.; vec4 c=viewMatrix*modelMatrix*vec4(0.,0.,0.,1.); c.xy+=position.xy*.5; gl_Position=projectionMatrix*c; }', fragmentShader: 'precision highp float; in vec2 vU; layout(location=0) out vec4 o; uniform vec3 uLamp; uniform float uI; void main(){ float r=length(vU); float a=exp(-r*r*6.)*.35+exp(-r*8.); a*=1.-smoothstep(.7,1.,r); o=vec4(uLamp*uI*a*.018,1.); }', uniforms: { uLamp: G.uLamp, uI: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const g = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); g.frustumCulled = false; g.renderOrder = 7; g.visible = false; this.group.add(g); return g;
   }
   print(x, y, z, yaw, left) { // ıslak çıplak ayak izi
