@@ -3,7 +3,7 @@ import * as D from '../world/dims.js';
 import { ROOM, FLAT } from '../world/rooms.js';
 import { asset } from '../render/building.js';
 import { LINES } from '../story/lines.js';
-import { BANK, LOOPS, MUSIC, MLOOP, IRS } from './bank.js';
+import { BANK, LOOPS, MUSIC, MLOOP, IRS, CC, FEEL } from './bank.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), KY = -D.H;
 export class Audio {
@@ -15,7 +15,7 @@ export class Audio {
     const names = [...IRS, ...Object.keys(LOOPS), ...Object.keys(MUSIC), ...Object.keys(LINES).map((k) => 'v_' + k)]; for (const k in BANK) for (let i = 0; i < BANK[k][0]; i++) names.push(k + (i ? i + 1 : ''));
     let i = 0; const one = async () => { while (i < names.length) { const n = names[i++]; try { this.buf[n] = await this.decode(await asset('audio/' + n + '.mp3', 'buffer')); } catch (e) { if (this.g.debug) console.warn('ses yok', n); } } };
     // son bölümlerin müziği başlıkta beklenmez, arkadan gelir
-    const late = ['climb', 'dawn', ...Object.keys(LINES).filter((k) => /^[rcw]/.test(k)).map((k) => 'v_' + k)]; for (const n of late) names.splice(names.indexOf(n), 1); await Promise.all([one(), one(), one(), one(), one(), one()]); this.graph(); tick(); names.push(...late); one(); one();
+    const late = ['climb', 'dawn', 'esik', 'crowd', 'day', ...Object.keys(LINES).filter((k) => /^[rcw]/.test(k)).map((k) => 'v_' + k)]; for (const n of late) names.splice(names.indexOf(n), 1); await Promise.all([one(), one(), one(), one(), one(), one()]); this.graph(); tick(); names.push(...late); one(); one();
   }
   decode(ab) { return new Promise((res, rej) => { const p = this.ctx.decodeAudioData(ab, res, rej); p?.catch?.(rej); }); }
 
@@ -26,7 +26,7 @@ export class Audio {
     // bölge: kuru + yankı -> perde -> dünya
     const zone = (ir, wet) => { const out = G(1, this.world), lp2 = F(20000, out), lp = F(20000, lp2), dry = G(1, lp), send = G(wet), cv = c.createConvolver(); if (this.buf[ir]) { cv.normalize = false; cv.buffer = this.norm(this.buf[ir]); } const wl = G(1, lp); if (this.buf[ir]) { send.connect(cv); cv.connect(wl); } return { dry, send, wl, lp, lp2, out }; };
     this.Z = { S: zone('ir_stair', 1), K: zone('ir_room', 1), N: zone('ir_flat', 1) };
-    this.ok = true; this.loop('wind', 'direct', 0); this.loop('tone', 'direct', 0); this.loop('neon', 'S', 0, [0, 0, 0]); this.loop('ticks', 'S', 0, [0, 0, 0]); this.loop('stove', 'K', 0, [ROOM.stove[0], KY + 0.5, ROOM.stove[2]]); this.loop('hiss', 'K', 0, [1.62, KY + 0.9, -2.94]); this.loop('drone', 'direct', 0); this.loop('whistle', 'S', 0, [0, 0, D.ZD]);
+    this.ok = true; this.loop('wind', 'direct', 0); this.loop('tone', 'direct', 0); this.loop('neon', 'S', 0, [0, 0, 0]); this.loop('ticks', 'S', 0, [0, 0, 0]); this.loop('stove', 'K', 0, [ROOM.stove[0], KY + 0.5, ROOM.stove[2]]); this.loop('hiss', 'K', 0, [1.62, KY + 0.9, -2.94]); this.loop('drone', 'direct', 0); this.loop('whistle', 'S', 0, [0, 0, D.ZD]); this.loop('tv', 'S', 0, [0, 0, -1.6], true);
   }
   norm(b0) { // baştaki sessizliği at, enerjiyi bire getir
     const a = b0.getChannelData(0); let i0 = 0, mx = 0; for (let i = 0; i < a.length; i++) mx = Math.max(mx, Math.abs(a[i])); while (i0 < a.length && Math.abs(a[i0]) < mx * 0.02) i0++; i0 = Math.max(0, i0 - 20); const b = this.ctx.createBuffer(b0.numberOfChannels, b0.length - i0, b0.sampleRate); for (let ch = 0; ch < b.numberOfChannels; ch++) b.copyToChannel(b0.getChannelData(ch).subarray(i0), ch);
@@ -40,15 +40,15 @@ export class Audio {
   // ---- kaynaklar
   panner(x, y, z, ref = 1, roll = 0.85) { const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = roll; p.maxDistance = 60; this.move(p, x, y, z); return p; }
   move(p, x, y, z) { if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); }
-  loop(name, zone, gain, pos) {
-    const b = this.buf[name]; if (!b) return null; const c = this.ctx, s = c.createBufferSource(); s.buffer = b; s.loop = true; const [a, e] = LOOPS[name] || [0, b.duration]; s.loopStart = a; s.loopEnd = Math.min(e, b.duration - 0.05); const g = c.createGain(); g.gain.value = gain; s.connect(g); const L = { s, g, pos, t: gain };
+  loop(name, zone, gain, pos, door = false) {
+    const b = this.buf[name]; if (!b) return null; const c = this.ctx, s = c.createBufferSource(); s.buffer = b; s.loop = true; const [a, e] = LOOPS[name] || [0, b.duration]; s.loopStart = a; s.loopEnd = Math.min(e, b.duration - 0.05); const g = c.createGain(); g.gain.value = gain; if (door) { const F = (type, f, db) => { const q = c.createBiquadFilter(); q.type = type; q.frequency.value = f; q.Q.value = 0.5; q.gain.value = db; return q; }, a = F('highshelf', 1500, -11), b = F('lowpass', 3200, 0); s.connect(a); a.connect(b); b.connect(g); } else s.connect(g); const L = { s, g, pos, t: gain };
     if (pos) { L.p = this.panner(...pos); g.connect(L.p); L.p.connect(this.Z[zone].dry); L.w = c.createGain(); L.w.gain.value = 0.25; g.connect(L.w); L.w.connect(this.Z[zone].send); } else g.connect(this.world); s.start(0, a + Math.random() * (s.loopEnd - a) * 0.9); return (this.loops[name] = L);
   }
   zoneOf(x, y, z) { const k = Math.floor((y + 0.05) / D.H); if (z > -0.13) return 'S'; if (k === (this.g.world?.K?.slot ?? -1)) return 'K'; if (k === 5) return 'N'; return k === 0 ? 'S' : 'D'; }
   pickBuf(id) { const n = BANK[id]?.[0] || 1; if (n === 1) return this.buf[id]; let i = Math.floor(Math.random() * n); if (i === this.last[id]) i = (i + 1) % n; this.last[id] = i; return this.buf[id + (i ? i + 1 : '')] || this.buf[id]; }
   // tek atımlık ses; konum yoksa başın içinde
   play(id, o = {}) {
-    if (!this.ok) return 0; const b = o.buf || this.pickBuf(id); if (!b) return 0; const c = this.ctx, s = c.createBufferSource(); s.buffer = b; const rate = (o.rate || 1) * (o.buf ? 1 : 0.985 + Math.random() * 0.03); s.playbackRate.value = rate; const g = c.createGain(), base = o.buf ? 1 : BANK[id]?.[1] ?? 0.6; g.gain.value = (o.gain ?? 1) * base; s.connect(g); const nodes = [s, g];
+    if (CC[id] && o.x !== undefined && this.g.S.cc) this.caption(CC[id], o); if (FEEL[id]) { const P = this.g.player, d = o.x === undefined ? 0 : Math.hypot(o.x - P.x, (o.y - P.y - 1) * 1.5, o.z - P.z); this.g.in?.buzz(FEEL[id][0] * (o.her ? Math.max(0, 1 - d / 6.5) : 1 / (1 + d * d * 0.05)), FEEL[id][1]); } if (!this.ok) return 0; const b = o.buf || this.pickBuf(id); if (!b) return 0; const c = this.ctx, s = c.createBufferSource(); s.buffer = b; const rate = (o.rate || 1) * (o.buf ? 1 : 0.985 + Math.random() * 0.03); s.playbackRate.value = rate; const g = c.createGain(), base = o.buf ? 1 : BANK[id]?.[1] ?? 0.6; g.gain.value = (o.gain ?? 1) * base; s.connect(g); const nodes = [s, g];
     if (o.x === undefined) { g.connect(this.direct); const r = c.createGain(); r.gain.value = o.wet ?? 0.10; g.connect(r); r.connect(this.Z[this.zoneL].send); nodes.push(r); }
     else {
       const P = this.L || { x: 0, y: 0, z: 0 }, zn = this.zoneOf(o.x, o.y, o.z), door = o.door ? (o.door < 1 ? 0.5 : 1) : zn === 'D' ? 1 : 0, Z = this.Z[door || zn === 'D' ? (this.zoneL === 'K' && o.y < KY + 2.8 ? 'S' : 'S') : zn], df = Math.abs(o.y - P.y) / D.H, d = Math.hypot(o.x - P.x, o.y - P.y, o.z - P.z); let src = g;
@@ -59,6 +59,8 @@ export class Audio {
     }
     const t = c.currentTime + (o.delay || 0); s.start(t); const e = { s, nodes, tag: o.tag }; this.live.add(e); s.onended = () => { this.live.delete(e); for (const n of nodes) try { n.disconnect(); } catch { /* kapanmış */ } }; return b.duration / rate;
   }
+  // sesin adı ve geldiği yer: yukarıda/aşağıda, sağda/solda/arkada
+  caption(t, o) { const P = this.g.player, dy = o.y - P.y - 0.9, a = Math.atan2(-(o.x - P.x), -(o.z - P.z)) - P.yaw, q = Math.atan2(Math.sin(a), Math.cos(a)), d = Math.hypot(o.x - P.x, o.z - P.z); if (/^(otomatik|kapının)/.test(t)) { this.g.ui.cc(t); return; } const v = dy > 1.5 ? 'yukarıda' : dy < -1.9 ? 'aşağıda' : '', h = v || d < 0.9 ? '' : Math.abs(q) < 0.6 ? 'önünde' : Math.abs(q) > 2.3 ? 'arkanda' : q > 0 ? 'solda' : 'sağda', yer = v || h; this.g.ui.cc(yer ? t + ', ' + yer : t); }
   voice(id, at, o = {}) { const b = this.buf['v_' + id], est = 0.9 + (LINES[id]?.t.length || 20) * 0.062; if (!b || !this.ok) return est; this.play(id, { ...o, ...(at || {}), buf: b, gain: (o.gain ?? 1) * (o.radio ? 0.42 : o.door === 1 ? 0.60 : 0.38), tag: 'voice' }); { const m = this.musicBus.gain, T = this.ctx.currentTime; m.cancelScheduledValues(T); m.setTargetAtTime(0.42, T, 0.18); m.setTargetAtTime(1, T + b.duration + 0.2, 0.7); } // söz gelince müzik çekilir
     return Math.max(b.duration, this.ctx.state === 'running' ? 0 : est); }
 
@@ -66,16 +68,16 @@ export class Audio {
   timer(on, k = 1) { this.timerOn = on; this.timerK = k; }
   swAt() { const P = this.g.player, n = this.g.world.stair.get(P.slot)?.name, s = D.SWITCHES[n] || D.SWITCHES.T; return { x: s.p[0], y: P.slot * D.H + 1.14, z: s.p[2] + 0.03 }; }
   relay() { this.play('relay', { ...this.swAt(), gain: 1 }); }
-  step(foot, stairs, run) { const P = this.g.player, k = P.slot, w = this.g.world; let id = 'stone'; if (w.inK) id = 'rug'; else if (w.inN) id = 'wood'; this.play(id, { x: P.x + foot * 0.06, y: P.y + 0.04, z: P.z, gain: (run ? 1.35 : 1) * (stairs ? 1.1 : 1) * (0.85 + Math.random() * 0.3), rate: 0.95 + Math.random() * 0.1 }); }
+  step(foot, stairs, run) { const P = this.g.player, k = P.slot, w = this.g.world; let id = 'stone'; if (w.inK || this.socks) id = 'rug'; else if (w.inN) id = 'wood'; this.play(id, { x: P.x + foot * 0.06, y: P.y + 0.04, z: P.z, gain: (run ? 1.35 : 1) * (stairs ? 1.1 : 1) * (0.85 + Math.random() * 0.3), rate: 0.95 + Math.random() * 0.1 }); }
 
   // ---- radyo, müzik, sahne
   radio(mode, g = 0.5) { const R = this.rad; if (mode === 'music') { R.g = g; if (R.mode !== 'music') { this.stopMusic('radio', 0.1); this.music('radio', { at: [1.62, KY + 0.9, -2.94], zone: 'K', gain: 1, loop: true }); } } else { if (R.mode === 'music') this.stopMusic('radio', 0.25); R.g = mode === 'off' ? 0 : g; if (mode !== 'off' || R.mode !== 'off') this.play('switch', { x: 1.6, y: KY + 0.85, z: -2.94, gain: 0.3, rate: 1.5 }); } R.mode = mode; }
   music(name, { gain = 1, at, zone = 'K', loop = false, fade = 0.05 } = {}) { if (!this.ok || !this.buf[name]) return; const c = this.ctx, s = c.createBufferSource(); s.buffer = this.buf[name]; s.loop = loop; if (loop) [s.loopStart, s.loopEnd] = MLOOP[name]; const g = c.createGain(); g.gain.value = 0; s.connect(g); const m = { s, g, name, k: gain * MUSIC[name] }; if (at) { const p = this.panner(...at, 1.1, 0.9); g.connect(p); p.connect(this.Z[zone].dry); const w = c.createGain(); w.gain.value = 0.16; g.connect(w); w.connect(this.Z[zone].send); } else g.connect(this.musicBus); g.gain.setTargetAtTime(m.k, c.currentTime, fade); s.start(0, loop ? MLOOP[name][0] : 0); (this.tracks ||= {})[name] = m; s.onended = () => { if (this.tracks[name] === m) delete this.tracks[name]; }; }
   stopMusic(name, t = 1.5) { const m = this.tracks?.[name]; if (!m) return; delete this.tracks[name]; m.g.gain.cancelScheduledValues(0); m.g.gain.setTargetAtTime(0, this.ctx.currentTime, t / 3); m.s.stop(this.ctx.currentTime + t * 1.6); }
-  scene(n) { const was = this.sc; this.sc = n; if (!this.ok) return; const M = { title: 'theme', climb: 'climb', dawn: 'dawn' }[n], keep = { climb: ['flat'], dawn: ['morning'] }; for (const t of ['theme', 'climb', 'dawn']) if (t !== M && this.tracks?.[t] && !(keep[t]?.includes(n))) this.stopMusic(t, n === 'lit' ? 5 : 2.2); this.want = M && !this.buf[M] ? M : null; if (M && !this.tracks?.[M]) this.music(M, { loop: M !== 'dawn', fade: M === 'dawn' ? 2.2 : 0.6 }); }
+  scene(n) { this.sc = n; if (!this.ok) return; if (n === 'friday') { if (!this.loops.day) this.loop('day', 'direct', 0); if (!this.loops.crowd) this.loop('crowd', 'N', 0, [0.2, 5 * D.H + 1.2, -3.9]); } const M = { title: 'theme', climb: 'climb', dawn: 'dawn' }[n], keep = { climb: ['flat'], dawn: ['morning'] }; for (const t of ['theme', 'climb', 'dawn']) if (t !== M && this.tracks?.[t] && !(keep[t]?.includes(n))) this.stopMusic(t, n === 'lit' ? 5 : 2.2); this.want = M && !this.buf[M] ? M : null; if (M && !this.tracks?.[M]) this.music(M, { loop: M !== 'dawn', fade: M === 'dawn' ? 2.2 : 0.6 }); }
   swell(k = 1) { this.play('swell', { gain: k, wet: 0 }); }
   duck(v, t = 0.5) { this.dk = v; this.dkT = t; if (this.ok) this.world.gain.setTargetAtTime(v, this.ctx.currentTime, t / 2); }
-  reset() { this.timer(false); if (!this.ok) return; for (const e of [...this.live]) try { e.s.stop(); } catch { /* bitmiş */ } this.radio('off'); this.duck(1, 0.3); for (const t of ['climb', 'dawn', 'theme']) this.stopMusic(t, 1.2); }
+  reset() { this.timer(false); if (!this.ok) return; for (const e of [...this.live]) try { e.s.stop(); } catch { /* bitmiş */ } this.radio('off'); this.duck(1, 0.3); for (const t of ['climb', 'dawn', 'theme', 'esik']) this.stopMusic(t, 1.2); this.socks = false; this.tv = null; }
 
   // ---- her kare
   update(dt, cam, P) {
@@ -87,9 +89,10 @@ export class Audio {
     // sürekli sesler
     const S = this.sc, lp = this.loops, lev = (n, v, k = 0.35) => { const q = lp[n]; if (q) q.g.gain.setTargetAtTime(v, T, k); }, lights = g.lamps?.on, near = g.her?.near || 0;
     const t = g.t, gust = 1 + 0.55 * Math.sin(t * 0.137) * Math.sin(t * 0.0713 + 1.3) + 0.30 * Math.sin(t * 0.41 + 2) * Math.sin(t * 0.193); // rüzgâr soluk alıp verir
-    const windy = { title: 0.020, cards: 0.11, room: 0.014, stairs: 0.023, flat: 0.032, climb: 0.020, lit: 0.020, dawn: 0.012, morning: 0.016 }[S] ?? 0.023; lev('wind', windy * gust, 0.8); lev('tone', z === 'S' ? 0.018 : 0.006, 0.3);
-    if (lp.whistle) { const fl = P.slot + (P.y - P.slot * D.H > D.HH * 0.5 ? 0.5 : 0); this.move(lp.whistle.p, 0, (Math.floor(fl) + 0.5) * D.H + 1.4, D.ZD); lev('whistle', z === 'S' && P.slot >= 0 ? 0.030 * gust * gust : 0.004, 0.6); }
-    if (lp.stove) { this.move(lp.stove.p, ROOM.stove[0], (W.K?.slot ?? -1) * D.H + 0.5, ROOM.stove[2]); lev('stove', (S === 'flat' || S === 'lit' || S === 'title') ? 0 : (z === 'K' ? 0.036 : P.slot === (W.K?.slot ?? -1) ? 0.05 : 0) * (g.fireK ?? 1)); }
+    const windy = { title: 0.020, cards: 0.11, room: 0.014, stairs: 0.023, flat: 0.032, climb: 0.020, lit: 0.020, dawn: 0.012, morning: 0.016, friday: 0.004 }[S] ?? 0.023, day = S === 'friday'; lev('wind', windy * gust, 0.8); lev('tone', day ? 0.004 : z === 'S' ? 0.018 : 0.006, 0.3);
+    lev('day', day ? 0.085 : 0, 1.2); lev('crowd', day ? 0.16 : 0, 1.2); { const q = lp.tv, T_ = this.tv; if (q) { if (T_) this.move(q.p, T_.x, T_.y, T_.z); lev('tv', T_ && Math.abs(P.y - T_.y + 1.2) < D.H * 1.6 ? T_.g : 0, 0.5); } }
+    if (lp.whistle) { const fl = P.slot + (P.y - P.slot * D.H > D.HH * 0.5 ? 0.5 : 0); this.move(lp.whistle.p, 0, (Math.floor(fl) + 0.5) * D.H + 1.4, D.ZD); lev('whistle', day ? 0 : z === 'S' && P.slot >= 0 ? 0.030 * gust * gust : 0.004, 0.6); }
+    if (lp.stove) { this.move(lp.stove.p, ROOM.stove[0], (W.K?.slot ?? -1) * D.H + 0.5, ROOM.stove[2]); lev('stove', (S === 'flat' || S === 'lit' || S === 'title' || day) ? 0 : (z === 'K' ? 0.036 : P.slot === (W.K?.slot ?? -1) ? 0.05 : 0) * (g.fireK ?? 1)); }
     const sw = this.swAt(); if (lp.ticks) { this.move(lp.ticks.p, sw.x, sw.y, sw.z); const left = g.lamps?.left ?? 0, k = left < 5.5 ? 1 - left / 5.5 : 0; lev('ticks', this.timerOn && lights ? (0.06 + 0.22 * k) * this.timerK : 0, 0.02); lp.ticks.s.playbackRate.setTargetAtTime(1 - 0.17 * k * k, T, 0.1); } if (lp.neon) { this.move(lp.neon.p, sw.x, sw.y, sw.z); lev('neon', lights || g.lamps?.dead || z !== 'S' ? 0 : 0.013, 0.1); }
     lev('hiss', this.rad.mode === 'tune' ? 0.060 * this.rad.g : 0, 0.2); if (this.tracks?.radio && this.rad.mode === 'music') this.tracks.radio.g.gain.setTargetAtTime(MUSIC.radio * this.rad.g, T, 0.5);
     if (this.tracks?.climb && S === 'climb') this.tracks.climb.g.gain.setTargetAtTime(MUSIC.climb * (0.35 + 0.65 * clamp((P.y + D.H) / (5.5 * D.H), 0, 1)), T, 1.5);

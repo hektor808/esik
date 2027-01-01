@@ -18,7 +18,7 @@ import { Audio } from './audio/audio.js';
 import { Story } from './story/story.js';
 import { UI, store } from './ui.js';
 
-const DEF = { vol: 0.9, sens: 1, bright: 1, quality: 'auto', sub: 1, bob: 1, invert: false, ch: 1, done: 0 };
+const DEF = { vol: 0.9, sens: 1, bright: 1, quality: 'auto', sub: 1, bob: 1, cc: false, vib: true, invert: false, ch: 1, done: 0 };
 const Q = { low: { scale: 0.64, aa: 2, sh: 512, face: 256, bulbSh: false }, mid: { scale: 0.85, aa: 2, sh: 768, face: 384, bulbSh: true }, high: { scale: 1, aa: 4, sh: 1024, face: 512, bulbSh: true } };
 
 class Game {
@@ -43,24 +43,25 @@ class Game {
     const ui = this.ui, i = this.in; addEventListener('resize', () => this.resize()); i.on.key = (c) => { if (c === 'Escape' || c === 'KeyP') this.esc(); else if ((c === 'Tab' || c === 'KeyQ') && this.state === 'play') ui.goal(undefined, 4); else if ((c === 'Enter' || c === 'Space') && this.state === 'title' && !document.activeElement?.closest?.('button')) this.startFromTitle(); };
     i.on.unlock = () => { if (this.state === 'play') this.pause(); }; i.on.blur = () => { if (this.state === 'play' && !this.debug) this.pause(); }; i.on.stick = (s) => ui.stick(s); document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play' && !this.debug) this.pause(); if (document.hidden) this.audio.suspend(); else if (this.state !== 'pause') this.audio.resume(); });
     const tu = ui.el('tuse'); tu.addEventListener('pointerdown', (e) => { e.preventDefault(); i.touchUse = true; i.last = 'touch'; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) tu.addEventListener(ev, () => { i.touchUse = false; }); ui.el('tmenu').onclick = () => this.pause(); ui.el('oback').onclick = () => { ui.on('opts', false); store.set(this.S); };
-    ui.options(this.S, (k) => { this.applyAll(k); store.set(this.S); }); ui.el('view').addEventListener('click', () => { if (this.state === 'title') { if (this.S.ch > 1) this.begin(this.S.ch); else this.startFromTitle(); } else if (this.state === 'play') this.in.lock(); });
+    ui.el('view').addEventListener('click', () => { if (this.state === 'title') { if (this.S.ch > 1) this.begin(this.S.ch); else this.startFromTitle(); } else if (this.state === 'play') this.in.lock(); });
   }
   applyAll(k) {
-    const S = this.S; this.in.sens = S.sens; this.in.invert = S.invert; this.player.bobK = S.bob; this.audio.volume(S.vol); document.documentElement.style.setProperty('--sub', S.sub);
+    const S = this.S; this.in.sens = S.sens; this.in.invert = S.invert; this.in.vib = S.vib; this.player.bobK = S.bob; this.audio.volume(S.vol); document.documentElement.style.setProperty('--sub', S.sub);
     if (!k || k === 'quality') { const auto = this.in.isTouch ? 'low' : 'high'; this.q = { ...Q[S.quality === 'auto' ? auto : S.quality] }; this.scaleK = 1; this.post.samples = this.q.aa; if (this.w) this.resize(true); }
   }
   resize(force) {
     const w = innerWidth || 16, h = innerHeight || 9, dpr = Math.min(devicePixelRatio || 1, 2), cap = Math.min(1, Math.sqrt((this.in.isTouch ? 1.1e6 : 2.9e6) / (w * h * dpr * dpr))), s = this.fixedScale || dpr * cap * this.q.scale * this.scaleK; this.w = w; this.h = h; this.r.setPixelRatio(s); this.r.setSize(w, h, false); const W = Math.max(16, Math.floor(w * s)), Hh = Math.max(9, Math.floor(h * s)); this.post.size(W, Hh); this.cam.aspect = w / h; this.setFov(); if (this.state === 'title') this.aimTitle();
   }
-  setFov() { const a = this.w / this.h; this.cam.fov = a < 1 ? Math.min(92, this.fov * 1.18) : a > 2 ? this.fov * 0.94 : this.fov; this.cam.updateProjectionMatrix(); }
+  fovOf(f) { const a = this.w / this.h; return a < 1 ? Math.min(92, f * 1.18) : a > 2 ? f * 0.94 : f; }
+  setFov() { this.cam.fov = this.fovOf(this.fov); this.cam.updateProjectionMatrix(); }
 
   // ---- durumlar
   title() {
-    const ui = this.ui; this.state = 'title'; this.story.stop(); this.in.enabled = false; this.in.unlock(); document.body.classList.remove('playing'); ui.clearSubs(); ui.card(null); ui.prompt(''); ui.goal(''); this.resetScene(); this.world.normal(); this.player.set(0, D.H * 2, 1.2, 0, 0); this.fov = 52; this.setFov(); this.player.canMove = this.player.canLook = false; this.fx.fade = 1; this.fx.fadeT = 0; this.fx.fadeK = 0.9; ui.on('title', true); ui.on('dot', false); ui.on('touch', false); ui.on('pause', false); ui.on('credits', false); this.aimTitle(); this.exp = 5.2; this.audio.scene("title");
+    const ui = this.ui; this.state = 'title'; this.story.stop(); this.in.enabled = false; this.in.unlock(); document.body.classList.remove('playing'); ui.clearSubs(); ui.card(null); ui.prompt(''); ui.goal(''); this.resetScene(); this.world.normal(); this.player.set(0, D.H * 2, 1.2, 0, 0); this.fov = 52; this.setFov(); this.player.canMove = this.player.canLook = false; this.fx.fade = 1; this.fx.fadeT = 0; this.fx.fadeK = 0.9; ui.on('title', true); ui.on('dot', false); ui.on('touch', false); ui.on('pause', false); ui.on('credits', false); const D_ = this.S.done; ui.el('title').querySelector('.sub').textContent = D_ & 1 ? 'kırk birinci gün' : 'kırkıncı gece'; ui.el('title').classList.toggle('day', !!(D_ & 1)); if (D_ & 1) { G.uMoon.value.setRGB(0.80, 0.84, 0.86); this.moon = 0.95; this.fx.day = 0.15; } else if (D_ & 2) this.lamps.dead = true; this.aimTitle(); this.exp = D_ & 1 ? 1.7 : 5.2; this.audio.scene("title");
     this.titleMenu();
   }
   titleMenu() {
-    const ui = this.ui, S = this.S, m = []; if (S.ch > 1) { m.push([`Devam et: ${S.ch}. zil`, () => this.begin(S.ch), true], ['Baştan başla', () => this.startFromTitle()]); } else m.push(['Başla', () => this.startFromTitle(), true]); if (S.done) m.push(['Ziller', () => ui.menu('menu', [['21.10', () => this.begin(1)], ['22.45', () => this.begin(2)], ['00.20', () => this.begin(3)], ['03.10', () => this.begin(4)], ['Son çıkış', () => this.begin(5)], ['Geri', () => this.titleMenu()]])]); m.push(['Ayarlar', () => ui.on('opts', true)]); if (document.fullscreenEnabled) m.push(['Tam ekran', () => { try { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}); } catch { /* izin yok */ } }]); ui.menu('menu', m);
+    const ui = this.ui, S = this.S, m = []; if (S.ch > 1) { m.push([`Devam et: ${S.ch}. zil`, () => this.begin(S.ch), true], ['Baştan başla', () => this.startFromTitle()]); } else m.push(['Başla', () => this.startFromTitle(), true]); if (S.done) m.push(['Ziller', () => ui.menu('menu', [['21.10', () => this.begin(1)], ['22.45', () => this.begin(2)], ['00.20', () => this.begin(3)], ['03.10', () => this.begin(4)], ['Son çıkış', () => this.begin(5)], ['Geri', () => this.titleMenu()]])]); m.push(['Ayarlar', () => this.options()]); if (document.fullscreenEnabled) m.push(['Tam ekran', () => { try { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}); } catch { /* izin yok */ } }]); ui.menu('menu', m);
   }
   // neon, başlıktaki noktasız I'nın noktası olacak biçimde kamerayı çevir
   aimTitle() { // kamera dönmez, kayar: kapı pervazları dik kalsın
@@ -68,14 +69,15 @@ class Game {
   }
   async startFromTitle() {
     if (this.state !== 'title') return; this.state = 'intro'; this.audio.unlock(); this.in.lock(); this.S.ch = 1; const ui = this.ui; document.activeElement?.blur?.(); document.body.classList.add('playing');
-    this.audio.play('switch', { gain: 1 }); this.lamps.only = null; this.lamps.press(99); ui.on('title', false); this.expK = 1; const gone = async (t) => { await this.story.raw(t); return this.state !== 'intro'; }; if (await gone(3.1)) return; this.lamps.off(); this.audio.play('relay', { gain: 0.9 }); if (await gone(1.3)) return; this.fx.fadeT = 1; this.fx.fadeK = 1.6; if (await gone(1.6)) return; this.begin(1, true);
+    this.audio.play('switch', { gain: 1 }); this.lamps.only = null; this.lamps.dead = false; this.lamps.press(99); ui.on('title', false); this.expK = 1; const gone = async (t) => { await this.story.raw(t); return this.state !== 'intro'; }; if (await gone(3.1)) return; this.lamps.off(); this.audio.play('relay', { gain: 0.9 }); if (await gone(1.3)) return; this.fx.fadeT = 1; this.fx.fadeK = 1.6; if (await gone(1.6)) return; this.begin(1, true);
   }
   begin(ch, intro = false) { const ui = this.ui; this.audio.unlock(); this.in.lock(); ui.on('title', false); ui.on('pause', false); ui.on('credits', false); this.state = 'play'; this.in.enabled = true; this.fov = 72; this.setFov(); document.body.classList.add('playing'); document.body.classList.remove('menu'); ui.on('touch', this.in.isTouch); this.S.ch = Math.max(1, ch); store.set(this.S); this.story.start(ch, intro); }
   treadY(x, y, z) { return treadY(x, y, z); }
   saveAll() { store.set(this.S); }
   save(ch) { if (ch > this.S.ch) { this.S.ch = ch; store.set(this.S); } }
-  pause() { if (this.state !== 'play') return; const ui = this.ui; this.state = 'pause'; this.in.enabled = false; this.in.unlock(); this.audio.suspend(); document.body.classList.add('menu'); ui.on('touch', false); ui.on('pause', true); ui.menu('pmenu', [['Devam et', () => this.unpause(), true], ['Ayarlar', () => ui.on('opts', true)], ['Bu zili baştan al', () => { const c = this.S.ch; this.unpause(); this.story.start(c); }], ['Ana menü', () => { ui.on('pause', false); this.audio.resume(); this.title(); }]]); }
+  pause() { if (this.state !== 'play') return; const ui = this.ui; this.state = 'pause'; this.in.enabled = false; this.in.unlock(); this.audio.suspend(); document.body.classList.add('menu'); ui.on('touch', false); ui.on('pause', true); ui.menu('pmenu', [['Devam et', () => this.unpause(), true], ['Ayarlar', () => this.options()], ['Bu zili baştan al', () => { const c = this.S.ch; this.unpause(); this.story.start(c); }], ['Ana menü', () => { ui.on('pause', false); this.audio.resume(); this.title(); }]]); }
   unpause() { const ui = this.ui; if (this.state !== 'pause') return; ui.on('pause', false); ui.on('opts', false); document.body.classList.remove('menu'); this.state = 'play'; this.in.enabled = true; this.in.lock(); ui.on('touch', this.in.isTouch); this.audio.resume(); }
+  options() { const ui = this.ui; ui.options(this.S, (k) => { this.applyAll(k); store.set(this.S); }, { buzz: this.in.last === 'pad' || (this.in.isTouch && !!navigator.vibrate) }); ui.on('opts', true); }
   // oyun koluyla menüde gezinme
   padMenu() {
     const q = this.in.menu; if (!q || !(q.move || q.side || q.ok || q.back)) return; const ui = this.ui, id = ['opts', 'pause', 'title'].find((i) => ui.el(i).classList.contains('on')); if (!id) return; const B = [...ui.el(id).querySelectorAll('button,input')].filter((e) => e.offsetParent), a = document.activeElement, i = B.indexOf(a);
@@ -120,7 +122,7 @@ class Game {
     const i = this.in, ui = this.ui, P = this.player; if (this.state !== 'play' || this.noPick) { ui.prompt(''); ui.on('dot', false); this.hold = 0; return; } const c = this.cam.position, d = P.dir(this.pd ||= new THREE.Vector3()); let best = null, bs = 0.0;
     for (const s of this.spots) { if (s.off || (s.cond && !s.cond())) continue; const x = s.x - c.x, y = s.y - c.y, z = s.z - c.z, l = Math.hypot(x, y, z) || 1; if (l > (s.r || 1.7)) continue; const a = Math.acos(Math.min(1, (x * d.x + y * d.y + z * d.z) / l)), lim = Math.atan2(s.size || 0.16, l) + 0.13; if (a > lim && !s.any) continue; const w = (1 - a / (lim * 1.05)) * (s.w || 1) + 0.01 + (s.any ? 0 : 0.02); if (w > bs) { bs = w; best = s; } }
     const lock = this.holding; if (lock && !lock.off && i.use && (!lock.cond || lock.cond())) best = lock; if (best !== this.cur) { this.hold = 0; this.cur = best; this.holding = null; }
-    if (best) { const hold = best.hold || 0, lb = typeof best.label === 'function' ? best.label() : best.label; if (hold) { if (i.useEdge || (best.any && i.use)) this.holding = best; const act = this.holding === best && i.use; if (act) { this.hold += dt / hold; best.tick?.(Math.min(1, this.hold), dt); if (this.hold >= 1) { this.hold = 0; this.holding = null; best.act(); } } else { if (this.hold > 0 && !best.keep) this.hold = Math.max(0, this.hold - dt * 1.2); this.holding = null; best.rest?.(dt); } } else if (i.useEdge) best.act(); ui.prompt(best.off ? '' : lb, { hold: hold ? Math.min(1, this.hold) : 0, key: i.last === 'pad' ? 'A' : i.last === 'touch' || i.isTouch ? '•' : 'E' }); } else { this.hold = 0; ui.prompt(''); }
+    if (best) { const hold = best.hold || 0, lb = typeof best.label === 'function' ? best.label() : best.label; if (hold) { if (i.useEdge || (best.any && i.use)) this.holding = best; const act = this.holding === best && i.use; if (act) { this.hold += dt / hold; best.tick?.(Math.min(1, this.hold), dt); if (this.hold >= 1) { this.hold = 0; this.holding = null; best.act(); } } else { if (this.holding === best && best.tap && this.hold * hold < 0.24) best.tap(); if (this.hold > 0 && !best.keep) this.hold = Math.max(0, this.hold - dt * 1.2); this.holding = null; best.rest?.(dt); } } else if (i.useEdge) best.act(); ui.prompt(best.off ? '' : lb, { hold: hold ? Math.min(1, this.hold) : 0, key: i.last === 'pad' ? 'A' : i.last === 'touch' || i.isTouch ? '•' : 'E' }); } else { this.hold = 0; ui.prompt(''); }
     ui.on('dot', !i.isTouch || best);
   }
   draw() {

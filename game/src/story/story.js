@@ -1,13 +1,14 @@
 // Beş zil. Her bölüm, oyun saatine bağlı bir akış; yakalanınca ya da yeniden başlatınca iptal edilir.
 import * as THREE from 'three';
 import * as D from '../world/dims.js';
-import { HALL, ROOM, FLAT, GAP } from '../world/rooms.js';
+import { HALL, ROOM, FLAT, GAP, KIBRIT } from '../world/rooms.js';
 import { SOCKET, BOOK, INK } from '../engine/live.js';
 import { ATLAS } from '../world/atlas.js';
 import { slotOf } from '../engine/world.js';
 import { NP, nAt } from '../engine/her.js';
 import { G } from '../render/surface.js';
 import { LINES } from './lines.js';
+import { BAK } from './bak.js';
 
 const Y = (k) => k * D.H, STOP = { stop: true }, c01 = (v) => Math.min(1, Math.max(0, v)), sm = (v) => { v = c01(v); return v * v * (3 - 2 * v); };
 const BOARD = { x: 1.9, y: 1.66, z: -2.38 }, ROOMY = Y(-1), STOOL = [1.06, -2.42], DESK = { x: 1.225, z: -2.335, h: 1.135 }, OFF = [980, 1180]; // deftere eğilmiş baş; elin sayfa dışındaki yeri (piksel)
@@ -52,7 +53,10 @@ export class Story {
     for (const s of [-1, 1]) this.spot({ get x() { return here()?.name === 'R' ? 0.665 : s * 0.262; }, get y() { return Y(slotOf(P.y)) + 1.375; }, z: 0.02, r: 1.3, size: 0.05, w: 0.8, label: 'Zili çal', cond: () => { const n = here()?.name; return P.z > -0.1 && !this.noBells && !g.hands.tap && (/^T\d$/.test(n) || (n === 'R' && s > 0)) && !(W.exit && W.exit.slot === slotOf(P.y)); }, act: () => this.ring(s) });
     this.spot({ get x() { const d = W.roomDoor; return -0.88 + (d && d.a > 0.5 ? -0.30 : 0.36); }, get y() { return (W.K?.slot ?? -1) * D.H + 1.02; }, get z() { const d = W.roomDoor; return d && d.a > 0.5 ? -0.55 : -0.08; }, r: 1.6, size: 0.22, label: () => (W.roomDoor?.t > 0 ? 'Kapat' : this.doorLabel || (W.inK ? 'Çık' : 'Gir')), cond: () => !this.doorLock && W.roomDoor && W.K.slot === slotOf(P.y), act: () => this.roomDoor() });
     this.each(() => { const d = W.roomDoor; if (d && d.t > 0 && d.a === d.t && !this.holdDoor && (P.z > 1.75 || P.z < -2.15 || Math.abs(P.y - d.y) > 1.2)) this.closeRoom(); });
-    this.talking = this.noGrow = this.seated = false; this.bulbFade = undefined; this.onRing = null; if (this.rl) this.radioLight(0);
+    for (const o of BAK) this.spot({ x: o.p[0], y: o.s * D.H + o.p[1], z: o.p[2], r: o.stay ? 2.2 : 1.5, size: Math.min(...o.w) * 0.4, w: 0.72, label: o.label, cond: () => W.mode === 'normal' && !this.noLook && slotOf(P.y) === o.s && (o.in ? W.inN : o.s === -1 ? W.inK : P.z > -0.13 || o.s === 0), act: () => this.go(() => this.look(o)) });
+    // radyo: açılır kapanır; gece yarısından sonra yalnız boş dalga
+    this.spot({ x: RADIO.x, y: RADIO.y, z: RADIO.z, r: 1.8, size: 0.16, w: 0.75, label: () => (g.audio.rad.mode === 'off' ? 'Radyoyu aç' : 'Radyoyu kapat'), cond: () => W.inK && W.mode === 'normal' && this.ch < 4 && !this.tuning, act: () => { if (g.audio.rad.mode !== 'off') { g.audio.radio('off'); this.radioLight(0); } else if (this.ch < 3) { g.audio.radio('music', 0.34); this.radioLight(0.8); } else this.go(async () => { this.tuning = true; g.audio.radio('tune', 0.6); this.radioLight(0.8); await this.wait(2.6); await this.think('Yayın bitmiş.'); g.audio.radio('off'); this.radioLight(0); await this.wait(0.6); this.tuning = false; }); } });
+    this.tuning = false; this.told = new Set(); this.calls = 0; this.noLook = this.reading = false; this.talking = this.noGrow = this.seated = false; this.bulbFade = undefined; this.onRing = null; if (this.rl) this.radioLight(0);
     this.noBells = false; this.doorLock = false; this.doorLabel = null; this.holdDoor = false; this.onLight = this.onDark = null; this.onDead = null; this.bells = {}; this.doorTry = null; this.dur = 24; this.pressed = pressed;
   }
   press(auto) { const g = this.g, P = g.player, n = g.world.stair.get(slotOf(P.y))?.name, s = D.SWITCHES[n] || D.SWITCHES.T; g.hands.press(s.p[0] + (s.ry ? -0.03 : 0), Y(slotOf(P.y)) + 1.14, s.p[2] + (s.ry ? 0 : 0.01)); this.snd('switch', s.p[0], Y(slotOf(P.y)) + 1.14, s.p[2] + 0.03, { gain: 0.9 }); g.lamps.press(this.dur); }
@@ -61,7 +65,34 @@ export class Story {
   ring(s) {
     const g = this.g, k = slotOf(g.player.y), m = g.world.stair.get(k), n = m.name, no = n === 'R' ? 9 : (+n[1] - 1) * 2 + (s < 0 ? 1 : 2); g.hands.press(s * 0.262, Y(k) + 1.375, 0.02); this.snd('push', s * 0.262, Y(k) + 1.37, 0.02); this.snd([0, 'dbell', 'dbell', 'dbell2', 'dbell2', 'dbell', 'dbell3', 'dbell', 'dbell2', 'dbell'][no], s * 0.9, Y(k) + 1.7, -1.3, { gain: 0.75, door: 1 }); const key = no + (g.world.mode === 'loop' ? 'd' : ''); this.bells[key] = (this.bells[key] || 0) + 1; if (this.talking) return;
     const r = this.onRing?.(no, this.bells[key]); if (r !== undefined) return; if (this.bells[key] > 1) return; const at = { x: s * 0.88, y: Y(k) + 1.35, z: -0.4 };
-    this.go(async () => { this.talking = true; try { await this.wait(1.9); if (no === 5) await this.think('Boş daire. İki aydır kiralık.'); else if (no === 9) await this.think('İçeride zil çalıyor. Kimse yok.'); else if (this.ch <= 2 && LINES['k' + no]) await this.voice('k' + no, at, { door: 1 }); } finally { this.talking = false; } });
+    this.go(async () => { this.talking = true; try { await this.wait(1.9); if (no === 5) await this.think('Boş daire. İki aydır kiralık.'); else if (no === 9) await this.think('İçeride zil çalıyor. Kimse yok.'); else if (this.ch <= 2 && LINES['k' + no]) await this.voice('k' + no, at, { door: 1 }); else if (this.ch > 2) this.go(() => this.nobody(no, s, k)); } finally { this.talking = false; } });
+  }
+  // yakından bak: baş kâğıda yaklaşır, yürümeye davranınca geri çekilir. Otomatik o sırada sönerse karanlıkta kalınır
+  async look(o) {
+    const g = this.g, P = g.player, i = g.in, y0 = o.s * D.H, [x, y, z] = o.p, a = { x: P.x, z: P.z, h: P.h, yaw: P.yaw, pitch: P.pitch }, f = o.stay ? 50 : 46, tn = Math.tan(g.fovOf(f) * Math.PI / 360); P.canMove = P.canLook = false; P.stand = 1; g.noPick = true; this.reading = true; let to;
+    if (o.stay) to = P.lookAt(x, y0 + y, z); else { const d = Math.max(0.19, o.w[1] * 1.12 / 2 / tn, o.w[0] * 1.14 / 2 / tn / g.cam.aspect), flat = o.n[1] > 0.5, back = flat ? d * 0.30 : 0, up = flat ? Math.sqrt(d * d - back * back) : 0, ex = x + o.n[0] * d + (flat ? Math.sin(o.yaw) * back : 0), ez = z + o.n[2] * d + (flat ? Math.cos(o.yaw) * back : 0), ey = y0 + y + up; to = { x: ex, z: ez, h: ey - P.y, yaw: flat ? o.yaw : Math.atan2(o.n[0], o.n[2]), pitch: flat ? -Math.atan2(up, back) : 0 }; }
+    this.g.audio.play('cloth', { gain: 0.35 }); this.go(() => this.zoom(f, 0.8)); await this.p(P.to(to, 0.8)); const id = o.p.join() + this.ch; if (!this.told.has(id)) { this.told.add(id); const T = o.t(this.ch); if (T.length) this.think(...T); }
+    await this.until((dt, k) => k > 0.35 && (i.useEdge || Math.hypot(i.mx, i.my) > 0.3), 20); this.go(() => this.zoom(72, 0.6)); await this.p(P.to(o.stay ? { yaw: a.yaw, pitch: a.pitch } : a, 0.6)); P.stand = 0; P.canMove = P.canLook = true; g.noPick = false; this.reading = false;
+  }
+  // apartman saatle birlikte uykuya dalar: 21.10'da her kapının ardında biri var, 22.45'te bir televizyon, gece yarısından sonra kimse
+  life(ch) {
+    const g = this.g, P = g.player, L = g.live, A = g.audio, door = (k, s, t, o = {}) => Object.assign(L.strip(s * D.DOOR.x, Y(k), 0, 1, o.c), { t, I: t, tv: o.tv }), near = (k) => Math.abs(P.y - Y(k)) < 1.9 && P.z > -0.1, some = (id, k, s, lo, hi, o = {}) => { let t = lo * 0.4 + Math.random() * lo * 0.5; this.each((dt) => { if (!near(k)) return false; if ((t -= dt) <= 0) { t = lo + Math.random() * (hi - lo); this.snd(id, s * (0.9 + Math.random() * 0.5), Y(k) + (o.y ?? 1.0), -(1.4 + Math.random() * 1.2), { door: 1, ...o }); } return false; }); };
+    if (ch > 2) return; A.tv = { x: -1.1, y: Y(1) + 1.2, z: -1.7, g: ch === 1 ? 0.085 : 0.05 }; door(1, -1, ch === 1 ? 0.75 : 0.5, { tv: 1, c: [0.42, 0.62, 1] });
+    if (ch === 1) { door(1, 1, 0.38); door(3, 1, 0.42); door(4, -1, 0.30); some('spoon', 1, 1, 9, 17, { gain: 0.8 }); some('dishes', 4, -1, 7, 14); some('dishes', 3, 1, 11, 20, { gain: 0.6 }); this.go(async () => { await this.until(() => P.y > Y(1) + 0.9); this.snd('run', 0.9, Y(2) + 0.1, -2.2, { door: 1, gain: 0.8 }); }); }
+    this.go(async () => { await this.until(() => P.y > Y(2) + 0.6); await this.until(() => P.y < Y(2) - 0.5); this.snd('pipe', D.X + 0.1, P.y + 0.6, 2.9, { gain: ch === 1 ? 1 : 0.8 }); });
+  }
+  // kibrit: düğmenin kenarına sıkışan çöp ışığı yanık tutar. Albay yasaklamış; her kapıcı bilir. Bu gece tutmaz
+  matches() {
+    const g = this.g, { player: P, lamps, live, audio, world: W, her } = g, K = W.K.parts.kibrit; let used = 0; this.jam = null; const box = this.act({ x: KIBRIT[0], y: ROOMY + KIBRIT[1] + 0.01, z: KIBRIT[2], r: 1.7, size: 0.09, label: 'Kibriti al' }); box.then(() => { K.visible = false; g.inv.match = 1; audio.play('paper', { gain: 0.5, rate: 1.3 }); this.think('Albay görmesin.'); }, () => {});
+    const at = () => { const s = D.SWITCHES[W.stair.get(slotOf(P.y))?.name] || D.SWITCHES.T; return [s.p[0] + (s.ry ? -0.03 : 0), Y(slotOf(P.y)) + 1.14, s.p[2] + (s.ry ? 0 : 0.02), s.ry]; };
+    const spot = this.spot({ get x() { return at()[0]; }, get y() { return at()[1]; }, get z() { return at()[2]; }, r: 1.2, size: 0.10, w: 1.3, hold: 0.9, label: 'Kibriti sıkıştır', cond: () => g.inv.match && lamps.on && !this.jam && used < 2 && P.z > -0.15, tap: () => this.press(), act: () => {
+      const [x, y, z, ry] = at(); used++; g.hands.press(x, y, z); this.snd('match', x, y, z); live.show(live.stick, x + (ry ? -0.006 : 0.013), y + 0.012, z + (ry ? 0.013 : 0.002), (ry || 0) + 0.25); live.stick.g.rotation.x = 0.35; lamps.left = Infinity; audio.timer(false); this.jam = { slot: slotOf(P.y), x, y, z, t: 0, max: used > 1 ? 2.2 : 24 }; if (used === 1) this.think('Şimdi yanar durur.'); } });
+    this.each((dt) => { const J = this.jam; if (!J) return used >= 2; if (!lamps.on) { this.jam = null; live.hide(live.stick); return false; } J.t += dt; const far = Math.abs(P.y / D.H - J.slot); if (J.t > J.max || (J.t > 3 && ((her.on && her.d < 2.9) || far > (W.mode === 'loop' ? 0.9 : 1.8)))) { this.jam = null; live.hide(live.stick); this.snd('snap', J.x, J.y, J.z, { gain: 1.4 }); lamps.off(true); audio.play('relay', { x: J.x, y: J.y, z: J.z, gain: 1 }); if (used < 2) this.go(async () => { await this.wait(1.6); await this.think('Kibrit düşmüş olmalı.'); }); this.onDark?.(); } return false; }); void spot;
+  }
+  // gece yarısından sonra zile basınca: gelirler, kapının ardında dururlar, açmazlar
+  async nobody(no, s, k) {
+    const L = this.g.live, x = s * D.DOOR.x, st = L.strip(x, Y(k), 0, 1), S = st.u.uS.value, o = { door: 1 }, foot = async (to, T) => { let t = 0; const a = S.y; await this.until((dt) => { t += dt / T; S.y = a + (to - a) * sm(t * 1.3); S.w = a + (to - a) * sm(t * 1.3 - 0.3); return t >= 1; }); }; S.set(-0.115, 0, 0.085, 0); this.calls = (this.calls || 0) + 1; const n = this.calls;
+    await this.wait(1.5); this.snd('steps_in', x, Y(k) + 0.1, -1.7, { ...o, gain: 0.55 }); await this.wait(0.7); st.t = 0.62; await this.wait(1.0); await foot(0.94, 0.55); await this.wait(1.1); if (n === 1) this.think('Duydular.'); await this.wait(2.4 + Math.random()); if (n === 2) this.think('Açmıyorlar.'); await foot(0, 0.6); this.snd('steps_in', x, Y(k) + 0.1, -2.3, { ...o, gain: 0.35, rate: 0.94 }); await this.wait(0.8); st.t = 0; await this.wait(1.6); L.dropStrip(st);
   }
   // kapıcı zili: çalar, numara düşer
   flap(n, down = true) { const m = this.g.world.sets.normal.inst.find((i) => i.name === 'K'), q = m.parts['z' + n], a0 = q.rotation.z, a1 = down ? 0 : -1.5; let t = 0; if (down) this.snd('flap', BELLP.x, BELLP.y - 0.3, BELLP.z, { gain: 0.6 }); this.each((dt) => { t += dt * (down ? 5.2 : 3); const e = c01(t); q.rotation.z = down ? a0 * (1 - e * e) - Math.abs(Math.sin(t * 9)) * 0.22 * Math.max(0, 1 - (t - 1) * 0.9) * (t > 1 ? 1 : 0) : a0 + (a1 - a0) * sm(t); q.updateMatrixWorld(true); if (t > 2.2) { q.rotation.z = a1; q.updateMatrixWorld(true); return true; } return false; }); }
@@ -98,9 +129,9 @@ export class Story {
 
   // ================================================================ 1. zil
   async ch1({ intro }) {
-    const g = this.g, { player: P, lamps, live, audio, view } = g; this.dur = 26; this.seat(); const st = live.strip(0.88, Y(2), 0, 1); live.show(live.bag, 1.20, Y(2), 0.27, 0.5);
+    const g = this.g, { player: P, lamps, live, audio, view } = g; this.dur = 26; this.seat(); const st = live.strip(0.88, Y(2), 0, 1); this.life(1); live.show(live.bag, 1.20, Y(2), 0.27, 0.5);
     if (intro) { g.noPick = true; audio.scene('cards'); await this.wait(0.6); for (const c of ['İstanbul, Mart 1987.', 'Üç gündür kar yağıyor.', 'Saadet Apartmanı’nda dokuz daire, bir kapıcı var.', 'Zil çalınca çıkılır.']) await this.card(c, 3.0 + c.length * 0.018); }
-    await this.wake('21.10'); audio.radio('music', 0.5); await this.wait(1.2); await this.bell(4); this.think('Dört numara.'); await this.rise(); audio.radio('music', 0.30);
+    await this.wake('21.10'); audio.radio('music', 0.5); this.radioLight(0.8); await this.wait(1.2); await this.bell(4); this.think('Dört numara.'); await this.rise(); audio.radio('music', 0.30);
     this.goal(g.in.isTouch ? 'Sol yanla yürü, sağ yanla bak.' : g.in.last === 'pad' ? 'Sol çubukla yürü, sağ çubukla bak.' : g.in.noLock ? 'Yürümek için W A S D, bakmak için basılı tutup sürükle.' : 'Yürümek için W A S D, bakmak için fare.', 5); this.go(async () => { await this.wait(6.5); this.goal('Dört numara çağırıyor. İkinci kat.', 7); });
     await this.until(() => P.z > 0.3); this.go(async () => { await this.wait(0.8); if (!lamps.on) this.think('Otomatik.'); });
     await this.until(() => this.at(0.6, Y(2), 0.7, 1.7)); st.t = 1; this.snd('steps_in', 0.9, Y(2) + 0.1, -1.2, { door: 1, gain: 0.6 }); this.talking = true; await this.wait(0.8); const d4 = { x: 0.88, y: Y(2) + 1.35, z: -0.35 }; const spBag = this.act({ x: 1.20, y: Y(2) + 0.3, z: 0.27, r: 1.9, size: 0.26, label: 'Çöpü al' }); spBag.catch(() => {});
@@ -115,7 +146,7 @@ export class Story {
 
   // ================================================================ 2. zil
   async ch2() {
-    const g = this.g, { player: P, lamps, live, audio, view, her } = g; this.dur = 22; lamps.broken.add('A3'); live.show(live.stool, 0, Y(3), 0.93, 0.08); g.world.extra.push({ y: Y(3), box: [-0.17, 0.80, 0.17, 1.06] });
+    const g = this.g, { player: P, lamps, live, audio, view, her } = g; this.dur = 22; this.life(2); lamps.broken.add('A3'); live.show(live.stool, 0, Y(3), 0.93, 0.08); g.world.extra.push({ y: Y(3), box: [-0.17, 0.80, 0.17, 1.06] });
     await this.wake('22.45'); await this.bell(6); this.think('Altı numara.', 'Üçüncü katın ampulü.'); await this.rise(); this.goal('Raftan ampul al. Üçüncü katın lambasını değiştir.', 8);
     this.doorTry = () => { if (!g.inv.bulb) { this.think('Ampulsüz çıkılmaz.'); return false; } return true; };
     await this.act({ x: 1.76, y: ROOMY + 1.40, z: -1.12, r: 1.7, size: 0.16, label: 'Ampul al' }); g.inv.bulb = 1; audio.play('glass'); this.doorTry = null;
@@ -136,7 +167,7 @@ export class Story {
   // ================================================================ 3. zil
   async ch3({ sub }) {
     const g = this.g, { player: P, lamps, live, audio, her, world: W } = g; if (sub === 'loop') return this.loop(); this.dur = 13; live.hang(live.bulbT, SOCKET.T3, 0, 3, 0.86); this.each(() => { live.bulbT.on(g.b.A[3] ?? 0); }); const again = (s) => () => this.caught(3, s);
-    if (sub !== 'stairs') { await this.wake('00.20'); await this.bell(9, 3); this.think('Dokuz numara.', 'Dokuz numarada oturan yok.', 'Nebahat Hanım öleli kırk gün oldu.'); await this.wait(2.0); await this.rise(); this.goal('Dokuz numaraya çık.', 7); }
+    this.matches(); if (sub) { g.inv.match = 1; W.K.parts.kibrit.visible = false; } if (sub !== 'stairs') { await this.wake('00.20'); await this.bell(9, 3); this.think('Dokuz numara.', 'Dokuz numarada oturan yok.', 'Nebahat Hanım öleli kırk gün oldu.'); await this.wait(2.0); await this.rise(); this.goal('Dokuz numaraya çık.', 7); }
     else { P.set(0, Y(2), 0.9, Math.PI, 0); audio.scene('stairs'); this.goal('Dokuz numaraya çık. Karanlıkta karşılaşırsan duvara çekil.', 7); await this.fade(0, 1); }
     // ilk karşılaşma
     await this.until(() => P.y > Y(2) + 0.7); her.body = true; her.onCatch = again('stairs'); her.place(4.75, -1); her.walk(0.3, { pace: 0.74, lethal: true, done: () => her.off() }); let hint = false; this.each(() => { if (!hint && her.on && her.d < 5.2) { hint = true; this.think('Duvara çekil. Yol ver.'); audio.swell(0.5); } return !her.on; }); her.onPass = () => audio.play('breath', { ...her.pos, y: her.pos.y + 1.1, gain: 0.5, her: true });
@@ -247,9 +278,9 @@ export class Story {
   // mevlit: dokuz numaranın önünde bütün apartmanın ayakkabıları. Kapı önündeki ayakkabı bu kez yokluk değil, içeride insan demek
   async friday() {
     const g = this.g, { player: P, live, audio, world: W, b, fx } = g, Y5 = Y(5); g.resetScene(); W.last(); this.common(); this.noBells = this.doorLock = true; g.noPick = true; g.man.on = false; g.moon = 5; G.uMoon.value.setRGB(0.80, 0.92, 1.10); G.uDawn.value = 1; b.day = 3.4; b.door9 = 2.1; b.flat.sun = 1; b.flat.moon = 26; fx.day = 1; g.expBias = 1.25; live.veil.visible = true; for (const k of ['sandalye', 'ortu']) { const q = W.N9.parts[k]; q.visible = false; for (const c of q.shadows || []) c.visible = false; }
-    P.set(-0.90, Y(4) + D.HH, 4.72, 0, 0.16); P.canMove = P.canLook = false; g.exp = 1.3; audio.scene('friday'); await this.card('Cuma, ikindiden sonra.', 2.6); await this.fade(0, 0.55); await this.wait(0.6); P.canMove = P.canLook = true; P.slow = 0.82; g.noPick = false;
+    P.set(-0.90, Y(4) + D.HH, 4.72, 0, 0.16); P.canMove = P.canLook = false; g.exp = 1.3; audio.scene('friday'); await this.card('Cuma, ikindiden sonra.', 2.6); { let a = 1.2, b = 0.8; this.each((dt) => { if (fx.white > 0.9 || fx.fade > 0.5) return false; if ((a -= dt) <= 0) { a = 1.1 + Math.random() * 3.2; this.snd('spoon', (Math.random() - 0.5) * 2.4, Y5 + 0.7, -3.6 - Math.random() * 2, { gain: 0.5 + Math.random() * 0.5 }); } if ((b -= dt) <= 0) { b = 0.5 + Math.random() * 1.9; this.snd('drip', (Math.random() - 0.5) * 1.2, Y(4) + D.HH + 0.6, D.ZD - 0.05, { gain: 0.4 + Math.random() * 0.6 }); } return false; }); } await this.fade(0, 0.55); await this.wait(0.6); P.canMove = P.canLook = true; P.slow = 0.82; g.noPick = false;
     await this.until(() => P.y > Y5 - 0.02 && P.z < 1.5); const off = this.act({ x: GAP[0], y: Y5 + 0.05, z: GAP[1], r: 2.1, size: 0.34, label: 'Ayakkabılarını çıkar' }); this.each(() => { if (this.bare) return true; if (P.z < 0.16) { P.z = 0.16; P.vz = 0; } return false; }); this.bare = false; // ayakkabıyla girilmez
-    await off; this.bare = true; P.canMove = false; const lk = P.lookAt(GAP[0], Y5, GAP[1] - 0.1); P.stand = 1; await this.p(P.to({ x: 0.16, z: 1.02, h: 1.02, yaw: lk.yaw, pitch: -0.95 }, 1.2)); audio.play('shoe', { x: GAP[0], y: Y5 + 0.05, z: GAP[1], gain: 1 }); live.show(live.rubber, GAP[0], Y5, GAP[1], Math.PI); await this.wait(1.3); await this.p(P.to({ h: 1.62, yaw: 0, pitch: -0.03 }, 1.3)); P.stand = 0; P.canMove = true; audio.socks = true;
+    await off; this.bare = true; P.canMove = false; const lk = P.lookAt(GAP[0], Y5, GAP[1] - 0.1); P.stand = 1; await this.p(P.to({ x: 0.16, z: 1.02, h: 1.02, yaw: lk.yaw, pitch: -0.95 }, 1.2)); audio.play('shoe', { x: GAP[0], y: Y5 + 0.05, z: GAP[1], gain: 1 }); live.show(live.rubber, GAP[0], Y5, GAP[1], Math.PI); await this.wait(1.3); await this.p(P.to({ h: 1.62, yaw: 0, pitch: -0.03 }, 1.3)); P.stand = 0; P.canMove = true; audio.socks = true; audio.music('esik', { fade: 0.4 });
     await this.until(() => P.z < -0.06); P.canMove = false; P.stand = 1; this.go(() => P.to({ x: 0, z: -1.5, yaw: 0, pitch: 0 }, 3.4)); let t = 0; await this.until((dt) => { t += dt / 2.6; g.fx.white = sm(t); return t >= 1; }); audio.duck(0, 2.4); await this.wait(1.4); fx.fade = fx.fadeT = 1; g.fx.white = 0; await this.wait(1.0);
     G.uMoon.value.setRGB(0.10, 0.17, 0.30); audio.duck(1, 0.3); await this.card('Zil çaldı. Çıktın.', 5, 'end'); g.S.done |= 1; g.saveAll(); await this.credits(true);
   }

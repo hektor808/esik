@@ -184,4 +184,63 @@ if want('swell'):  # ürperti: mikrotonal yaylı yığını, hızlı gelir, yava
         for f, g in ((146.8, .8), (155.0, .8), (174.6, .55), (220.0, .5), (233.1, .5), (293.7, .4), (305.0, .42), (440.0, .22), (459.0, .2), (622.3, .10)): v = 1 + .004 * np.sin(2 * np.pi * r.uniform(4.6, 6.2) * t + r.uniform(0, 6)) * np.clip(t / 1.2, 0, 1) + (r.uniform(-.004, .004)); ph = 2 * np.pi * np.cumsum(f * v * (1 + .010 * np.exp(-t / .5))) / SR; s = sum(np.sin(h * ph + r.uniform(0, 6)) / h ** 1.15 for h in range(1, 13)); x += s * g * (.7 + .3 * slow(d, 9, seed=140 + int(f)))
         x = bp(x, 110, 4200, 1); n = bp(r.standard_normal(len(t)), 1400, 6000, 1); e = np.clip(t / .55, 0, 1) ** 2.4 * np.exp(-np.maximum(0, t - .6) / 1.25); ch.append(x / np.abs(x).max() * e + .10 * n / np.abs(n).max() * np.clip(t / .6, 0, 1) ** 4 * np.exp(-np.maximum(0, t - .6) / .25) + .5 * np.sin(2 * np.pi * 41.2 * t) * e)
     x = st(*ch); x[-int(.4 * SR):] *= np.linspace(1, 0, int(.4 * SR))[:, None]; svst('swell', x, .85)
+# ------------------------------------------------ defter, kâğıt, kibrit
+if want('write'):
+    for i in range(3):  # tükenmez kalem, tahta masada kâğıt: kısa çekişler, arada minik kalkışlar
+        d = .78; x = Z(d); r = np.random.default_rng(200 + i); t = .01
+        while t < d - .12: q = r.uniform(.045, .095); y = bp(noise(q, r), 1000, 6200) * np.sin(np.linspace(0, np.pi, int(q * SR))) ** .6 * (.55 + .45 * slow(q, 70, r)); add(x, y / (np.abs(y).max() + 1e-9), t, r.uniform(.45, 1.)); add(x, modal(jit([340, 720, 1400], .08), [.008, .005, .003], [1, .6, .3], hit(.5, .25), .06), t, .05 * r.random()); t += q + (r.uniform(.05, .09) if r.random() < .22 else r.uniform(.004, .018))
+        save('write' + ('' if not i else str(i + 1)), x, .7)
+if want('paper'):
+    for i in range(2): d = [.62, .5][i]; r = np.random.default_rng(210 + i); e = slow(d, 11, seed=212 + i) ** 1.8 * np.sin(np.linspace(0, np.pi, int(d * SR))) ** .6; x = bp(noise(d, r), 1500, 8800) * e * .5 + bp(noise(d, r), 320, 1300) * e * .35 + grains(d, lambda s: 240, 1800, 7800, .0009, r, 2.4) * e * .9; add(x, modal(jit([190, 410, 780], .1), [.012, .008, .005], [1, .7, .4], hit(1.6, .5), .1), .02, .10); save('paper' + ('' if not i else '2'), x, .75)
+if want('match'):  # kibrit çöpünü düğmenin kenarına sıkıştır
+    x = Z(.55); add(x, friction(.20, lambda t: 210 + 260 * t, jit([1450, 2380, 3620, 5200], .05), [.005, .004, .003, .002], [.7, 1, .7, .4], .25) * np.sin(np.linspace(0, np.pi, int(.20 * SR))) ** .7, .02, .40); add(x, modal(jit([980, 1870, 3050, 4700], .04), [.008, .006, .004, .003], [.8, 1, .7, .4], hit(.18, .5, .002), .1), .215, .9); add(x, snap(.9), .215); save('match', x, .7)
+if want('snap'):  # çöp kırılır, taşa düşer, iki kere seker
+    x = Z(.9); add(x, modal([1760, 2930, 4480, 6900], [.009, .007, .004, .003], [.8, 1, .8, .4], hit(.10, .7, .002), .1), 0, 1.); add(x, snap(1.6, 1500, 11000, .0011)); [add(x, modal(jit([2350, 3880, 6100], .06), [.006, .004, .003], [1, .8, .4], hit(.10, .4, .002), .06), s, g) for s, g in ((.34, .34), (.45, .20), (.515, .11))]; save('snap', x, .8)
+# ------------------------------------------------ kapı arkası: apartmanın hayatı
+PL = [1180, 2140, 3460, 5080, 6900]; SP = [2380, 4060, 6250, 8800]; CG = [2950, 5210, 7820, 10400]
+if want('spoon'):
+    for i in range(4):  # ince belli bardakta çay karıştırmak
+        d = 1.9; x = Z(d); r = np.random.default_rng(220 + i); t = .02; n = r.integers(5, 10); w = 1 / r.uniform(5.4, 7.2); g0 = r.uniform(.97, 1.04)
+        for k in range(n): a = (.55 + .45 * r.random()) * (1. if k % 2 else .78); add(x, modal(np.array(CG) * g0 * (1 + .004 * k), [.15, .09, .055, .03], [1, .62, .38, .2], hit(.10, .2, .002), .5), t, a); add(x, modal(jit(SP, .02), [.05, .035, .02, .012], [.5, .6, .4, .2], hit(.10, .2, .002), .2), t, a * .35); t += w * r.uniform(.88, 1.14)
+        if i % 2: add(x, modal(np.array(CG) * g0 * .97, [.22, .13, .07, .04], [1, .55, .3, .15], hit(.12, .2, .002), .7), min(t + .16, d - .75), .9)  # kaşık bardağa bırakılır
+        save('spoon' + ('' if not i else str(i + 1)), x, .7)
+if want('dishes'):
+    for i in range(3):  # lavaboda tabak çanak
+        d = 2.2; x = Z(d); r = np.random.default_rng(230 + i); t = .04
+        while t < d - .5: big = r.random() < .6; add(x, modal(jit(PL if big else SP, .07), [.085, .065, .045, .03, .02] if big else [.10, .07, .05, .03], [.7, 1, .8, .5, .3] if big else [.6, 1, .7, .4], hit(.22 if big else .12, .3, .002), .4), t, r.uniform(.3, 1.) ** 1.4); add(x, modal([165, 340], [.02, .014], [1, .6], hit(1.4, .1), .1), t, .12); t += r.exponential(.20) + .05
+        save('dishes' + ('' if not i else str(i + 1)), x, .75)
+if want('run'):
+    for i in range(2):  # üst katta ya da koridorda koşan çocuk
+        d = 2.4; x = Z(d); r = np.random.default_rng(240 + i); t = .03; k = 0
+        while t < d - .3: add(x, modal(jit([78, 128, 205, 340], .07), [.045, .032, .018, .009], [1, .8, .35, .15], hit(3.6, .06, .01), .3), t, (.55 + .45 * np.sin(np.pi * t / d)) * r.uniform(.75, 1.) * (1 if k % 2 else .82)); t += r.normal(.175, .016); k += 1
+        save('run' + ('' if not i else '2'), x, .85)
+if want('pipe'):
+    for i in range(2):  # duvardaki borudan su geçer, vana kapanınca boru vurur
+        d = 4.2; t = T(d); r = np.random.default_rng(250 + i); e = np.clip(t / .5, 0, 1) * np.clip((d - .5 - t) / .7, 0, 1); n = noise(d, r); x = (bp(n, 260, 900, 1) * 1. + bp(n, 900, 2600, 1) * .35 * (.6 + .4 * slow(d, 6, seed=252 + i))) * e; x = x / x.std() * .10; x += sum(np.sin(2 * np.pi * f * t + r.uniform(0, 6) + .6 * np.sin(2 * np.pi * 3.1 * t)) * a for f, a in ((231, .05), (462, .03), (694, .015))) * e
+        for s, g in (((.02, .5), (3.55, 1.), (3.68, .55), (3.80, .28)) if not i else ((3.5, .8), (3.62, .4))): add(x, modal(jit([118, 231, 462, 695, 1180], .02), [.14, .11, .07, .045, .02], [.8, 1, .7, .4, .2], hit(.9, .2), .6), s, .55 * g)
+        save('pipe' + ('' if not i else '2'), x, .8)
+if want('drip'):
+    for i in range(3):  # saçaktan eriyen kar
+        d = .5; t = T(d); f = [1180, 940, 1420][i]; fr = f * (1 + .55 * (1 - np.exp(-t / .018))); x = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-t / .020) * np.clip(t / .0012, 0, 1); add(x, bp(noise(.02), 2200, 9000) * np.exp(-T(.02) / .003), 0, .16); add(x, np.sin(2 * np.pi * f * 1.7 * T(.1)) * np.exp(-T(.1) / .012), .062, .22); save('drip' + ('' if not i else str(i + 1)), x, .7)
+# mırıltılar: oyundaki sözlerden doğranıp karıştırılmış, tek sözcüğü seçilmeyen konuşma (VOX: çözülmüş sözlerin klasörü)
+VOX = os.environ.get('VOX')
+def gibber(d, names, seed, rate=1., gap=.35):  # 90-230 ms'lik parçalar, soluk araları
+    r = np.random.default_rng(seed); src = [sf.read(f'{VOX}/v_{n}.wav')[0] for n in names]; src = [(s if s.ndim == 1 else s.mean(1)) for s in src]; src = [s / (np.sqrt((s ** 2).mean()) + 1e-9) * .12 for s in src]; o = Z(d); t = r.uniform(0, .6)
+    while t < d - .3:
+        for _ in range(r.integers(5, 15)):  # bir cümle
+            s = src[r.integers(len(src))]; k = int(r.uniform(.09, .23) * SR); i = r.integers(0, max(1, len(s) - k * 2)); g = s[i:i + int(k * rate)]
+            if np.sqrt((g ** 2).mean()) < .035: continue
+            g = np.interp(np.linspace(0, len(g) - 1, k), np.arange(len(g)), g); m = int(.014 * SR); g[:m] *= np.linspace(0, 1, m); g[-m:] *= np.linspace(1, 0, m)
+            if r.random() < .5: g = g[::-1]
+            add(o, g, t, r.uniform(.6, 1.)); t += k / SR - .012
+            if t > d - .3: break
+        t += r.exponential(gap) + .12
+    return o
+if want('tv') and VOX:  # kapı arkasında televizyon
+    d = 14.; x = gibber(d, ['r1', 'r5', 'n2', 'k6'], 260, 1.02, .5); m = sf.read(f'{VOX}/radio.wav')[0]; m = m if m.ndim == 1 else m.mean(1); m = np.tile(m, 2)[int(9 * SR):int((9 + d) * SR)]; x = bp(x, 160, 3400) + m / m.std() * .020 * (.4 + .6 * slow(d, .4, seed=262)); save('tv', loopify(np.tanh(x * 3) / 3, 1, 11), .8)
+if want('crowd') and VOX:  # cuma: içeride alçak sesle konuşan kalabalık
+    d = 19.; ch = []
+    lay = [(['f1', 'f2', 'f3', 'f5'], 1.0), (['k2', 'k3', 'f4'], .94), (['n1', 'n2', 'n3'], 1.), (['k1', 'k7', 'k8'], 1.05), (['c1', 'c3', 'c4'], .97), (['f3', 'k4'], 1.12), (['n4', 'k6', 'n5'], .92), (['k8', 'c2'], 1.18)]
+    for c in range(2): x = Z(d); [add(x, gibber(d, n, 270 + 7 * j, q, 1.5), 0, (.9 if (j + c) % 2 else .45) * (.5 + .5 * slow(d, .3, seed=280 + j))) for j, (n, q) in enumerate(lay)]; x = bp(x, 170, 3600); ir = noise(.5, np.random.default_rng(290 + c)) * np.exp(-T(.5) / .13); x = x + .55 * bp(fftconvolve(x, ir)[:len(x)], 200, 2600) / 9; ch.append(x)
+    svst('crowd', loopify(st(*ch), 1, 16), .8)
 print(len(J), 'dosya')

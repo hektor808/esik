@@ -41,6 +41,7 @@ export class Live {
     this.bag = this.item([['misc', fromProp(P.bag)]], { mat: { rough: 0.34 } });
     { const r = P.shoe_rubber, a = this.rubber = this.item([['misc', fromProp(r)], ['misc', fromProp(mirror(r))]], { mat: { rough: 0.4 } }); a.parts[0].position.x = 0.058; a.parts[1].position.x = -0.058; }
     { const g = new Geo('x'); F.stool(g, 0, 0, 0.46, 0); this.stool = this.item(fromGeo(g)); } { const g = new Geo('x'); F.chair(g); this.chair = this.item(fromGeo(g)); }
+    { const g = new Geo('x'); g.color(0.46, 0.31, 0.15, 0.5); g.box('misc', [0, 0, 0.021], [0.0024, 0.0024, 0.042], { vl: true }); g.color(0.34, 0.035, 0.02, 0.5); g.box('misc', [0, 0, 0.0435], [0.0036, 0.0036, 0.006], { bevel: 0.001, vl: true }); this.stick = this.item(fromGeo(g)); } // düğmeye sıkıştırılan kibrit çöpü
     this.bulb = this.makeBulb(); this.bulbK = this.makeBulb(); this.bulbT = this.makeBulb(); this.bulbN = this.makeBulb();
     // el ve çöp: bakışa bağlı, küçültülüp yaklaştırılmış
     const el = (n, f = (d) => d) => ['ten', 'orgu', 'kol'].map((k) => [k, fromProp(f(P['el_' + n][k]))]), vm = { viewm: 1, bulb: 0.05 };
@@ -101,6 +102,6 @@ void main(){ vec2 p=vec2((vU.x-.5)*1.04,vU.y*2.06); float t=uTime; float f=.5+.5
   update(dt, t, cam, player) {
     const b = this.b; for (const i of this.items) { if (!i.g.visible) continue; if (i.view) b.light(i.u, player.x, player.y + 1.0, player.z); else if (i.at) b.light(i.u, i.at[0], i.at[1] + 0.06, i.at[2]); else { const p = i.g.position; b.light(i.u, p.x, p.y + (i.dy || 0.06), p.z); } }
     if (this.prints.length && this.printAt) b.light(this.printU, this.printAt[0], this.printAt[1] + 0.05, this.printAt[2]);
-    for (const s of this.strips) { s.I += (s.t - s.I) * (1 - Math.exp(-dt * s.k)); s.u.uI.value = s.I * (1 + 0.03 * Math.sin(t * 9 + s.gap.position.x)); s.gap.visible = s.fl.visible = s.I > 0.003; }
+    for (const s of this.strips) { s.I += (s.t - s.I) * (1 - Math.exp(-dt * s.k)); s.u.uI.value = s.I * (s.tv ? 0.55 + 0.45 * Math.abs(Math.sin(Math.floor(t * 2.6 + Math.sin(t * 1.3)) * 12.9898) * 43758.5453 % 1) + 0.06 * Math.sin(t * 23) : 1 + 0.03 * Math.sin(t * 9 + s.gap.position.x)); s.gap.visible = s.fl.visible = s.I > 0.003; }
   }
 }
