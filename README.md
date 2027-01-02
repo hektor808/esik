@@ -20,6 +20,9 @@ kalmış bir apartmanda kapıcının zili çalar. Zil çalınca çıkılır. Be�
 | Görevi göster | Tab ya da Q | | |
 | Menü | Esc ya da P | Start | sağ üstteki iki çizgi |
 
+F klavyede yürüme tuşları aynı yerdedir (G U İ E); ekrandaki harfler klavyenize uyar. Bir dakika boyunca
+ilerlemezseniz görev kendiliğinden yeniden görünür.
+
 İlerleme her zilde kaydedilir. Oyun bir kez bitince ana menüde zil seçme açılır.
 
 Kâğıtlara, deftere, takvime yaklaşıp **Kullan** ile yakından bakabilirsiniz; yürümeye davranınca bakış geri çekilir.
@@ -27,7 +30,9 @@ Hiçbiri zorunlu değildir, hepsi bir şey söyler.
 
 Ayarlar:
 
-* **Görüntü** ağır gelirse Düşük'e alın. Otomatik, kare hızına göre çözünürlüğü kendi ayarlar.
+* **Parlaklık** çubuğunun altında üç çift ayakkabı vardır: soldaki görünmeli, sağdaki kaybolmalı.
+* **Görüntü** ağır gelirse Düşük'e alın. Otomatik, açılışta ekran kartını tartar, kare hızına göre çözünürlüğü kendi ayarlar.
+* **Yakalanma** kapatılırsa merdivendeki karşılaşma sizi başa döndürmez: yolunda durursanız bekler, sonra kenara itip geçer.
 * **Ses betimleme** konuşma dışındaki sesleri de yazar ve yönünü söyler: *topuk sesi, solda*.
 * **Alt yazı** boyu, **baş sallanması**, **titreşim** (telefon ve oyun kolu) ve **ters dikey bakış** ayrı ayrı seçilir.
 
@@ -67,9 +72,18 @@ node tools/test/oynat.mjs a full
 | `sayi` | Bütün katlarda yüzlerce bakışta bozuk piksel arar |
 | `ui` | Menüler, ayarlar, alt yazılar |
 | `bakis` | Yakından bakılan her şeyin kadrajı ve sözü |
+| `acilis`, `hatirlat`, `kolay` | Açılış planları ve geçilmesi; takılan oyuncuya hatırlatma; yakalanma kapalıyken karşılaşma |
+| `ses`, `muzik` | Ses dosyalarında gecikme, çıt, kırpma, döngü eki; uzun müziklerin zamanında açılıp bırakılması |
 | `c1` … `c5`, `flat`, `good`, `bad`, `cuma` | Bölüm bölüm ekran görüntüsü (`tools/test/cikti/`) |
 
-Gerçek fare, klavye ve dokunma olaylarıyla deneme: `node tools/test/girdi.cjs` ve `node tools/test/girdi.cjs mob`.
+Sahne dışı denemeler:
+
+| Komut | Ne yapar |
+|---|---|
+| `node tools/test/girdi.cjs` ve `… girdi.cjs mob` | Gerçek fare, klavye ve dokunma olaylarıyla oynar |
+| `node tools/test/zor.cjs` | Ses aygıtı, depolama ya da imleç kilidi olmayan, F klavyeli, ekran kartı zayıf tarayıcılar |
+| `node tools/test/sizinti.cjs` | Bölümleri defalarca oynatıp bellek artışı arar |
+| `node tools/test/olcek.mjs` | Otomatik çözünürlüğü on ekran ve kart modelinde dener (tarayıcı gerekmez) |
 
 | Klasör | İçinde ne var |
 |---|---|
@@ -87,4 +101,5 @@ Geometriyi değiştirirseniz o modülün ışığını `tools/bake/bake.sh` ile 
 ## Lisanslar
 
 Three.js 0.187 (MIT), Jost ve Spectral yazı karakterleri (OFL), Piper'ın Fahrettin ve Fettah sesleri (CC0).
+Tabela ve kâğıtların dokusunda ayrıca Courier Prime, Old Standard, Saira Stencil One, Mansalva, Caveat ve Kalam (OFL) basılıdır.
 Geri kalan her şey (model, doku, ışık, efekt, müzik, metin) bu oyun için üretildi.

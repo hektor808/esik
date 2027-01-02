@@ -39,11 +39,20 @@ ampulü takması.
 
 Işık yanınca görünen yalnızca ayakkabılardır. Ama gölgesi duvardadır.
 
+Yakalanma kapatılırsa kural değişmez, ceza kalkar: yolunda duranın önünde bekler, çekilmezse omzuyla kenara iter, geçer.
+Yaşlı kadındır.
+
 ## Kibrit
 
 Düğmenin kenarına sıkıştırılan kibrit çöpü ışığı yanık tutar. Panodaki yönetmelik yasaklar; her kapıcı bilir.
 Üçüncü zilde oyuncu bunu kendi bulursa işe yarar: bir kere. Sonra çöp düşer, ışık söner, çünkü bu gece
 ışığı açık tutarak kurtulmak yoktur. Hile, kuralı öğretmenin en kısa yoludur.
+
+## Açılış
+
+Oyuna girmeden dört cümle okunur, her biri apartmanın içinde bir ağır plandır: kar ışığında giriş kapısı, karanlık merdivende
+iki pencere, ayakkabılı bir sahanlık, zil tablosu. Üçüncü planın ortasında otomatik atar; sahanlık kararır, kapıların altında
+sarı çizgiler, önlerinde ayakkabıların gölgesi kalır. Oyunun bütün kuralı orada, söylenmeden gösterilmiş olur.
 
 ## Bölümler
 
@@ -104,11 +113,14 @@ I harfinin noktası, merdiven düğmesinin ışığı, sönmüştür.
 * Küresel aydınlatma önceden hesaplanır, her lamba ayrı kanalda tutulur: tek tek yanıp sönebilirler.
 * Eller oyuncunundur: düğmeye, zile parmak uzanır, ampul avuçta ete kızıllık verir, deftere kalemle yazılır.
 * Gündüz yalnız sonda gelir: önce pencereden giren huzme ve toz, sonra eşikten taşan ışık.
+* Yıpranma boyanmaz, oluşur: su duvara birkaç kez sızar, her kuruyuşta bir halka bırakır, boya kabarır, demir pas akıtır.
+* Gazetedeki fotoğrafta karlı rıhtımda tek bir adam durur, arkasında ayak izleri. Kimse ona dikkat çekmez.
 * Ani yüz, çığlık, kan yok. Korku; bekleyiş, yön duygusu ve sessizlikten gelir.
 
 ## Ses
 
-* Onun imzası: küçük topuk + yüzüğün demire değmesi. Mesafe ve yön kulakla bulunur (HRTF).
+* Onun imzası: küçük topuk + yüzüğün demire değmesi. Mesafe ve yön kulakla bulunur (HRTF): yanı başındayken kuru,
+  uzaktayken merdivenin yankısı içindedir.
 * Kapı arkası konuşmaları gerçek Türkçe cümlelerdir, kapının boğduğu kadar duyulur.
 * Müzik makam perdeleriyle (Sabâ, Hicaz) yazılır; az, geç ve uzaktan gelir. Ampul takılırken müzik de söner:
   yalnız çıplak ayaklar kalır.
