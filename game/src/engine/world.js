@@ -66,12 +66,18 @@ export class World {
     return out;
   }
 
+  // Hareket eden kanadın yolundaki oyuncu yumuşakça kenara çekilir. Kapının engeli belirli bir açıda bir karede belirir; bu olmadan eşikte duranı yarım adım sıçratıyordu.
+  aside(d, v, dt, p) {
+    if (p.stand || p.tw || slotOf(p.y) !== d.slot) return; const r = p.r + 0.005, w = D.DOOR.w / 2, step = (to, q) => (to - q) * Math.min(1, dt / Math.max(dt, Math.abs(d.a - 0.9) / v - 0.02));
+    if (d.t < d.a && d.a > 0.9) { if (Math.abs(p.x - d.x) < w + r && p.z > -0.25 - r && p.z < r) p.z += step(p.z > -0.125 ? r : -0.25 - r, p.z); } // kapanıyor: eşikten
+    else if (d.t > d.a && d.a < 0.9 && p.z < -0.25 && p.z > -0.95 - r) { const h = d.x + d.hinge * w, k = p.x < h ? -1 : 1; if (Math.abs(p.x - h) < 0.06 + r) p.x += step(h + k * (0.06 + r), p.x); } // açılıyor: kanadın yaslanacağı yerden
+  }
   update(dt, p, audio) {
     // kapılar
     for (const d of this.doors.values()) {
       if (d.a === d.t) continue; const dir = Math.sign(d.t - d.a), rem = Math.abs(d.t - d.a), v = d.v * (0.25 + 0.75 * Math.min(1, rem * 1.6)) * (d.t === 0 && rem < 0.12 ? 1.5 : 1);
       if (d.pre && d.t === 0 && rem < d.pre[0]) { const f = d.pre[1]; d.pre = null; f(); } // çarpma sesi, kanat değmeden kalkar ki tam değdiği anda duyulsun
-      d.a += dir * v * dt; if ((d.t - d.a) * dir <= 0) { d.a = d.t; d.done?.(); d.done = null; } d.node.rotation.y = -d.hinge * d.a; d.node.updateMatrixWorld(true); this.dirty = true;
+      d.a += dir * v * dt; if ((d.t - d.a) * dir <= 0) { d.a = d.t; d.done?.(); d.done = null; } d.node.rotation.y = -d.hinge * d.a; d.node.updateMatrixWorld(true); this.dirty = true; this.aside(d, v, dt, p);
     }
     { const q = this.K?.parts.kapi, d = this.roomDoor; if (q && d && q.rotation.y !== d.node.rotation.y) { q.rotation.y = d.node.rotation.y; q.updateMatrixWorld(true); } } // odanın içinden görünen yüz
     // görünürlük
