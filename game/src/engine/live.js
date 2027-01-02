@@ -8,7 +8,7 @@ import { ATLAS, SIZE } from '../world/atlas.js';
 import { ROOM, FLAT } from '../world/rooms.js';
 import { SUN } from '../world/modules.js';
 import { surface, G } from '../render/surface.js';
-import { bulbGlass } from '../render/special.js';
+import { bulbGlass, bulbWire } from '../render/special.js';
 import { lightUniforms } from '../render/building.js';
 import { beam, motes } from '../render/huzme.js';
 
@@ -34,7 +34,7 @@ export class Live {
   // ışığını sondalardan alan nesne
   item(parts, { at = null, mat = {}, lamp = null } = {}) {
     const u = lightUniforms(true), g = new THREE.Group(); for (const [kind, b, over] of parts) { let m;
-      if (kind === 'glass') m = bulbGlass(lamp || u.uLamp); else if (kind === 'ten') m = surface(u, { probe: 1, skin: 1, rough: 0.60, f0: 0.030, ...mat, ...over }); else if (kind === 'orgu') m = surface(u, { probe: 1, map: this.T.knit_c, nrm: this.T.knit_n, scale: 6.13, rough: 1, f0: 0.02, soft: 1, ...mat, ...over }); else if (kind === 'kol') m = surface(u, { probe: 1, map: this.T.weave_c, nrm: this.T.weave_n, scale: 1.9, rough: 1, bump: 0.7, f0: 0.02, soft: 1, ...mat, ...over }); else if (kind === 'cloth') m = surface(u, { probe: 1, map: this.T.weave_c, nrm: this.T.weave_n, scale: 7, rough: 1, bump: 0.3, f0: 0.02, soft: 1, double: 1, ...mat, ...over }); else if (kind === 'decal' || kind === 'sign') m = surface(u, { probe: 1, decal: 1, solid: kind === 'sign', map: this.T.signs, rough: 0.7, ...mat, ...over }); else m = surface(u, { probe: 1, tint: [1, 1, 1], rough: 0.5, ...mat, ...over });
+      if (kind === 'glass') m = bulbGlass(u, lamp); else if (kind === 'ten') m = surface(u, { probe: 1, skin: 1, rough: 0.60, f0: 0.030, ...mat, ...over }); else if (kind === 'orgu') m = surface(u, { probe: 1, map: this.T.knit_c, nrm: this.T.knit_n, scale: 6.13, rough: 1, f0: 0.02, soft: 1, ...mat, ...over }); else if (kind === 'kol') m = surface(u, { probe: 1, map: this.T.weave_c, nrm: this.T.weave_n, scale: 1.9, rough: 1, bump: 0.7, f0: 0.02, soft: 1, ...mat, ...over }); else if (kind === 'cloth') m = surface(u, { probe: 1, map: this.T.weave_c, nrm: this.T.weave_n, scale: 7, rough: 1, bump: 0.3, f0: 0.02, soft: 1, double: 1, ...mat, ...over }); else if (kind === 'decal' || kind === 'sign') m = surface(u, { probe: 1, decal: 1, solid: kind === 'sign', map: this.T.signs, rough: 0.7, ...mat, ...over }); else m = surface(u, { probe: 1, tint: [1, 1, 1], rough: 0.5, ...mat, ...over });
       const me = new THREE.Mesh(b, m); if (m.transparent) me.renderOrder = kind === 'glass' ? 6 : 2; g.add(me); }
     const it = { g, u, parts: g.children, at, lit: null }; g.visible = false; this.group.add(g); this.items.push(it); return it;
   }
@@ -75,7 +75,7 @@ export class Live {
     g.color(0.25, 0.25, 0.25, 1); g.lathe('misc', [0, 0.030, 0], [[0.0045, 0], [0.0035, 0.020], [0.0022, 0.030], [0.0005, 0.031]], { seg: 10 }); const fil = new Geo('y'), p = []; for (let i = 0; i <= 30; i++) { const a = (i / 30 - 0.5) * 4.6; p.push([Math.sin(a) * 0.0115, 0.0685 + Math.cos(i * 1.57) * 0.0011, Math.cos(a) * 0.0115]); } fil.sweep('fil', p, [[-0.00045, -0.00045], [0.00045, -0.00045], [0.00045, 0.00045], [-0.00045, 0.00045]], { caps: false });
     const gl = new Geo('z'), pr = [[0.0124, 0.025], [0.0134, 0.032], [0.0165, 0.041], [0.0222, 0.051], [0.0278, 0.0615], [0.0300, 0.073], [0.0285, 0.0850], [0.0238, 0.0945], [0.0160, 0.1012], [0.0080, 0.1040], [0.0005, 0.1046]]; gl.lathe('glass', [0, 0, 0], round(pr, 3), { seg: 48, smooth: 80 });
     const it = this.item([...fromGeo(g).map(([m, b]) => [m, b, m === 'metal' ? { rough: 0.35, metal: 0.8, bulb: 0.02 * k } : { bulb: 0.02 * k }]), ...fromGeo(gl)], { lamp });
-    const fm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'precision highp float; uniform vec3 uLamp; uniform float uOn; layout(location=0) out vec4 o; void main(){ float k=clamp(uOn,0.,4.); o=vec4(vec3(.05,.045,.04)+uLamp*vec3(1.,min(1.,.35+k),min(1.,.1+k))*k*34.,1.); }', uniforms: { uLamp: lamp || it.u.uLamp, uOn: { value: 0 } } });
+    const fm = bulbWire(it.u, lamp);
     const fe = new THREE.Mesh(fromGeo(fil)[0][1], fm); it.g.add(fe); it.gu = it.parts.find((m) => m.material.uniforms.uDead).material.uniforms; it.fu = fm.uniforms; it.on = (v) => { it.gu.uOn.value = v; it.fu.uOn.value = v; }; return it;
   }
   // kapı altından sızan ışık: aralık + yerdeki yelpaze; iki ayak gölgesi olabilir

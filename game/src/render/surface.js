@@ -117,7 +117,12 @@ void main(){
   #else
   vec3 t=texture(tMap,uv).rgb; vec3 n1=texture(tNrm,uv).rgb;
   #endif
-  alb=t*uTint*vc.rgb; rough=clamp(n1.b*uRough*vc.a,.09,1.); nt.xy=(n1.xy*2.-1.)*vec2(1.,-1.)*uBump;
+  alb=t*uTint*vc.rgb; nt.xy=(n1.xy*2.-1.)*vec2(1.,-1.)*uBump;
+#ifdef SOFT
+  rough=clamp(n1.b*uRough/max(vc.a,.05),.55,1.); // kumaş: köşe değeri dokusuz malzemedeki gibi böler
+#else
+  rough=clamp(n1.b*uRough*vc.a,.09,1.);
+#endif
   #ifdef FLOORY
   { // yürüme izi: ortası cilalı ve soluk, kenarı kirli
     float g1=smoothstep(.25,1.,1.-ao); alb*=mix(vec3(1.),vec3(.36,.33,.30),clamp(g1*.85+.22*cloud*g1,0.,1.)); alb*=1.+.05*cloud; rough=clamp(rough+.25*g1+.07*cloud,.12,1.);
@@ -177,6 +182,9 @@ void main(){
     vec3 b=uBulbCol*uBulbOn*uBK/(d2+.01);
     E+=b*(nlb*sh+.055*ao/(1.+.15*d2)*d2*.5+.02*ao); vec3 H=normalize(L+V); float fr=pow(1.-max(dot(V,H),0.),5.); spec+=(F0+(1.-F0)*fr)*ggx(max(dot(N,H),0.),clamp(a+.02/d,0.,1.))*vsm(nv,max(nlb,.02),a)*nlb*sh*b; }
   vec3 col=alb*(1.-metal)*E/PI+spec;
+#ifdef SOFT
+  col+=(.045+.10*alb)*E/PI*pow(1.-nv,3.); // kumaş tüyü: eğik bakınca kenarda yumuşak aydınlık
+#endif
 #ifdef SKIN
   col+=uBulbCol*uBulbOn*vUv.x*vec3(1.,.27,.085)*1.5; // ampulün ete sızan kızıllığı (yol uzunluğu uv.x'e işli)
 #endif

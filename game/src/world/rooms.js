@@ -83,7 +83,7 @@ export function room(g) {
   F.washLine(g, [0.575, 1.80, -3.70], [-0.42, 1.74, z1 + 0.01], [[0.30, [0.21, 0.195, 0.165], [0.20, 0.035, 0.028]], [0.46, [0.21, 0.195, 0.165], [0.20, 0.035, 0.028]], [0.72, [0.055, 0.060, 0.075]]]); F.at(g, [0.18, 1.62, z0], PI, () => F.pinned(g, 'takvim', 0, 0, 0.015, 1.15));
   F.mat(g, 'kilim', -0.10, -2.30, 1.25, 1.95, 0.05, 0.010); F.mat(g, 'hasir', cx, -0.62, 0.70, 0.44, 0.03); F.shoes(g, 'shoe_rubber', -0.02, -0.46, { ry: PI - 0.15, a: 0.05 });
   F.hangingWire(g, ROOM.lamp[0], ROOM.lamp[2], ROOM.lamp[1] + 0.085, h); F.decal(g, 'rutubet', 0, 0, { s: 0.0001 });
-  F.at(g, [-x, 0, 0], PI / 2, () => F.decal(g, 'rutubet', 1.25, 2.08, { lm: true, s: 0.8 })); F.at(g, [0, 0, z1], 0, () => F.decal(g, 'rutubet', -0.65, 1.55, { lm: true, s: 1.0 }));
+  F.at(g, [-x, 0, 0], PI / 2, () => F.decal(g, 'rutubet', 1.25, 2.08, { lm: true, s: 0.8 })); F.at(g, [0, 0, z1], 0, () => F.decal(g, 'rutubet', -0.60, 1.10, { lm: true, s: 1.0 }));
   F.at(g, [x, 1.14, -0.46], -PI / 2, () => { g.color(0.45, 0.40, 0.30, 0.8); g.lathe('misc', [0, 0, 0], [[0.001, 0], [0.001, 0]], { seg: 3 }); }); g.white();
 }
 

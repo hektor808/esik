@@ -1,5 +1,6 @@
 // Tabela, kâğıt ve leke atlası. HTML olarak dizilir, Chromium'da basılır, webp + bölge tablosu çıkar.
 // NODE_PATH=$(npm root -g) node atlas.mjs <fontsource node_modules> <çıktı klasörü>
+// Ardından sırayla: python leke.py signs.png (rutubet, pas, su), python foto.py signs.png (gazetedeki fotoğraf), python atlas_fin.py signs.png signs.webp
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process';
 const require = createRequire(import.meta.url); const { chromium } = require(process.env.PW || 'playwright');
 const FD = process.argv[2], OUT = process.argv[3], SZ = 2048;

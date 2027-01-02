@@ -54,8 +54,23 @@ void main(){ vec2 u=vec2(vUv.x,vUv.y); vec3 t=texture(tMap,u).rgb; float h=u.y; 
 export const glowMat = (modU) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS.replace('out vec3 vP;', 'out vec4 vC; out vec3 vP;').replace('vUv=uv;', 'vC=color; vUv=uv;'), fragmentShader: `precision highp float; in vec4 vC; layout(location=0) out vec4 o; uniform vec3 uI0; void main(){ o=vec4(vC.rgb*uI0.y*5.,1.); }`, uniforms: { ...modU } });
 export const voidMat = () => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: `precision highp float; layout(location=0) out vec4 o; void main(){ o=vec4(0.,0.,0.,1.); }`, uniforms: { uLmSize: { value: 1 } } });
 
-// Ampul camı: içinde tel, yanınca ışır. uOn 0..n
-export const bulbGlass = (lamp) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, vertexShader: `out vec3 vP; out vec3 vN; out vec3 vL; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vL=position; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `precision highp float; in vec3 vP; in vec3 vN; in vec3 vL; layout(location=0) out vec4 o; uniform vec3 uLamp,uMoon; uniform float uOn,uDead,uAmb;
-void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vP); float nv=abs(dot(N,V)); float f=pow(1.-nv,3.); vec3 c=uLamp*uOn*(2.2*pow(nv,1.6)+.7); vec3 R=reflect(-V,N); float g=pow(max(R.y*.5+.5,0.),18.)*.7+pow(max(dot(R,normalize(vec3(.3,.5,.8))),0.),60.)*1.2; c+=(uMoon*.9+uLamp*uAmb*.35)*(f*.6+g*.8); c+=vec3(.02,.016,.012)*uDead; float a=clamp(.10+f*.55+g*.25+uOn*.9+uDead*.55*nv,0.,1.); o=vec4(c,a); }`,
-  uniforms: { uLamp: lamp, uMoon: G.uMoon, uOn: { value: 0 }, uDead: { value: 0 }, uAmb: { value: 0 } } });
+// Çevreden gelen ışıma: nesnenin sondalarından (altı yön, beş lamba kanalı + kar ışığı)
+const CEV = `uniform vec3 uPr0[6],uPr1[6]; uniform vec3 uI0,uI1,uT1,uT2,uLamp,uMoon;
+void kup(vec3 d,out vec3 a,out vec3 b){ vec3 q=d*d; ivec3 k=ivec3(d.x>0.?0:1,d.y>0.?2:3,d.z>0.?4:5); a=uPr0[k.x]*q.x+uPr0[k.y]*q.y+uPr0[k.z]*q.z; b=uPr1[k.x]*q.x+uPr1[k.y]*q.y+uPr1[k.z]*q.z; }
+vec3 cev(vec3 d){ vec3 a,b; kup(d,a,b); return ((a.x*uI0.x+a.z*uI0.z+b.x*uI1.x)*uLamp+a.y*uI0.y*uLamp*uT1+b.y*uI1.y*uLamp*uT2+b.z*uI1.z*uMoon)*.3183; }`;
+// Ampul camı. Sönükken yalnızca çevresini yansıtır: lambalar nokta, pencere dikdörtgen; biri camın önünden, biri arka içinden iki görüntü. uOn: ışıma
+export const bulbGlass = (u, lamp) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, vertexShader: `out vec3 vP; out vec3 vN; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `precision highp float; in vec3 vP; in vec3 vN; layout(location=0) out vec4 o; uniform vec3 uGlow; uniform vec3 uLP[5]; uniform vec4 uWin[2]; uniform vec2 uWinZ; uniform float uOn,uDead;
+${CEV}
+vec3 gor(vec3 R,float s2){ vec3 c=cev(R); // geniş çevre + keskin kaynaklar; s2: pikselin kapladığı açının karesi
+  for(int i=0;i<5;i++){ float I=i==0?uI0.x:i==1?uI0.y:i==2?uI0.z:i==3?uI1.x:uI1.y; if(I<1e-4||uLP[i].y>90.) continue; vec3 L=uLP[i]-vP; float d2=dot(L,L); L/=sqrt(d2); vec3 a,b; kup(L,a,b); float e=i==0?a.x:i==1?a.y:i==2?a.z:i==3?b.x:b.y; float v=s2+.0016/d2,t=2.-2.*dot(R,L); c+=smoothstep(.30,.75,e*d2)*I/d2*exp(-.5*t/v)/(6.2832*v)*uLamp*(i==1?uT1:i==4?uT2:vec3(1.)); }
+  if(uI1.z>1e-4) for(int i=0;i<2;i++){ vec4 w=uWin[i]; if(w.w<=0.) continue; float z=(i==0?uWinZ.x:uWinZ.y)-vP.z; if(R.z*sign(z)<.02) continue; float t=z/R.z,b=t*sqrt(s2)*1.5+.01; vec3 Q=vP+R*t; c+=uMoon*uI1.z*(1.-smoothstep(-b,b,abs(Q.x-w.x)-w.y))*(1.-smoothstep(-b,b,abs(Q.y-w.z)-w.w)); }
+  return c; }
+void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vP); float nv=clamp(dot(N,V),0.,1.),F=.045+.955*pow(1.-nv,5.); vec3 nx=dFdx(N),ny=dFdy(N); float s2=clamp(1.3*max(dot(nx,nx),dot(ny,ny)),.00006,.05);
+  vec3 r=gor(reflect(-V,N),s2)*F+gor(-V-2.*nv*(N-2.*nv*V),s2)*F*(1.-F); float ae=1.-(1.-F)*(1.-F); // ön yüz + arka iç yüz
+  float k=min(uOn,1.); vec3 c=r+uGlow*uOn*(2.2*pow(nv,1.6)+.7)*k+vec3(.02,.016,.012)*uDead*nv*.55; float a=1.-(1.-ae)*(1.-k)*(1.-.55*nv*uDead)*(1.-.22*pow(1.-nv,2.)); o=vec4(c/a,a); }`,
+  uniforms: { ...u, uGlow: lamp || u.uLamp, uMoon: G.uMoon, uOn: { value: 0 }, uDead: { value: 0 } } });
+// Ampulün teli: sönükken çevresi kadar aydınlık, yanınca akkor
+export const bulbWire = (u, lamp) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `precision highp float; uniform vec3 uGlow; uniform float uOn; layout(location=0) out vec4 o;
+${CEV}
+void main(){ float k=clamp(uOn,0.,4.); o=vec4((cev(vec3(0.,1.,0.))+cev(vec3(.58,0.,.82))+cev(vec3(-.58,0.,-.82)))*.33+uGlow*vec3(1.,min(1.,.35+k),min(1.,.1+k))*k*34.,1.); }`, uniforms: { ...u, uGlow: lamp || u.uLamp, uMoon: G.uMoon, uOn: { value: 0 } } });
