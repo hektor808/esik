@@ -100,7 +100,7 @@ void main(){
   vec2 uv=vUv*uScale; vec2 guv=vec2(vP.x+vP.z*.83,vP.y+vP.z*.37)*.17;
   vec3 gr=texture(tGrunge,guv).rgb; float cloud=(gr.r-.5)*2.;
 #if defined(WALL)
-  float h=vc.a, edge=1.46+.004*sin(vP.x*9.+vP.z*11.)+.003*cloud; float isP=1.-smoothstep(edge-.0015,edge+.0015,h); float band=smoothstep(edge-.0015,edge+.0015,h)*(1.-smoothstep(edge+.022,edge+.0245,h));
+  float h=vc.a, edge=1.46+.004*sin(vP.x*9.+vP.z*11.)+.003*cloud; float aw=max(.0015,fwidth(h)*.65); float isP=1.-smoothstep(edge-aw,edge+aw,h); float band=smoothstep(edge-aw,edge+aw,h)*(1.-smoothstep(edge+.02325-aw,edge+.02325+aw,h)); // çizginin kenarı pikselden ince kalmasın
   vec4 pt=texture(tMap,uv); vec3 p=pt.rgb*2.38*uTint, q=texture(tMap2,vUv*uScale2).rgb*uTint2; vec3 pn=texture(tNrm,uv).rgb, qn=texture(tNrm2,vUv*uScale2).rgb;
   float kap=(1.-pt.a)*(1.-smoothstep(-.02,.34,(texture(tGrunge,guv*2.3+.37).r-.5)*2.+.55*exp(-h*5.)+.16*exp(-pow((h-1.05)/.22,2.))-.06)); p=mix(p,uTint,kap); pn=mix(pn,vec3(.5,.5,.37),kap); // boya kalkıkları karoyla değil, kirle dağılır
   float scuff=exp(-h*7.)*.55+.22*exp(-pow((h-1.02)/.16,2.))*smoothstep(-.6,.9,cloud);

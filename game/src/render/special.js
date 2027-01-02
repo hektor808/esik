@@ -21,22 +21,24 @@ export const neonMat = (modU) => mk(modU, `uniform vec4 uNeon; void main(){ floa
 
 export const brickMat = (modU) => mk(modU, `uniform sampler2D tLM0,tLM1; uniform vec3 uLP[5];
 void main(){ vec2 c=floor(vUv),f=fract(vUv); vec2 q=abs(f-.5)*2.; float e=max(q.x,q.y); vec3 N=normalize(vN),V=normalize(cameraPosition-vP);
- float mort=smoothstep(.925,.955,e); float rd=h1(c+3.7),rd2=h1(c+11.1);
- vec2 g=(f-.5)*2.; float r1=smoothstep(.70,.80,e)*(1.-mort); float inner=1.-smoothstep(.66,.72,e);
- vec2 w=vec2(sin(f.y*23.+rd*6.+f.x*5.),sin(f.x*21.+rd2*6.-f.y*4.))*.16*inner; // dalgalı cam
- vec3 n=normalize(N+vec3(-sign(g.x)*r1*step(q.y,q.x)*.9*-N.z+w.x,(sign(g.y)*r1*step(q.x,q.y)*.9+w.y),0.));
+ // uzaktan bakınca desen kaynaşmasın: harç, pikselin kapladığı aralığa bölünür; pah ve dalga piksele sığmayınca ortalamasına iner
+ vec2 d=max(fwidth(vUv)*2.,vec2(1e-4)); float pd=max(d.x,d.y),k1=1.-smoothstep(.10,.42,pd),k2=1.-smoothstep(.10,.34,pd),hw=pd*.3; vec2 h=max(d*.55,vec2(.015)),mm=clamp((min(q+h,vec2(1.06))-max(q-h,vec2(.94)))/(2.*h),0.,1.);
+ float mort=1.-(1.-mm.x)*(1.-mm.y); float rd=h1(c+3.7),rd2=h1(c+11.1);
+ vec2 g=(f-.5)*2.; float r1=smoothstep(.70-hw,.80+hw,e)*(1.-mort)*k1; float inner=1.-smoothstep(.66-hw,.72+hw,e);
+ vec2 w=vec2(sin(f.y*23.+rd*6.+f.x*5.),sin(f.x*21.+rd2*6.-f.y*4.))*.16*inner*k2; // dalgalı cam
+ vec3 n=normalize(N+vec3(-sign(g.x)*r1*step(q.y,q.x)*.9*-N.z+w.x,(sign(g.y)*r1*step(q.x,q.y)*.9+w.y),0.)); inner=mix(.48,inner,k1);
  float snow=smoothstep(1.35+.5*vn(vec2(vUv.x*1.1,3.)),.9+.5*vn(vec2(vUv.x*1.1,3.)),vUv.y); // dışarıda biriken kar
  vec2 s=vUv*vec2(1.5,1.1)+vec2(.25*sin(uTime*.35+vUv.y),uTime*.85); float fl=vn(s*2.1)*.6+vn(s*4.3+7.)*.4; float fall=.80+.34*smoothstep(.35,.75,fl);
  float T=(.62+.38*rd)*mix(1.,.34,snow)*mix(fall,1.,snow)*(1.-.35*smoothstep(4.,9.,vUv.y)*.6);
- float pat=(.70+.30*inner)+r1*.55+.16*(w.x+w.y)/.16*inner*.5; float edgeDark=1.-.55*smoothstep(.60,.70,e)*(1.-smoothstep(.70,.78,e));
+ float pat=(.70+.30*inner)+(r1+.33*(1.-k1))*.55+(w.x+w.y)*inner*.5; float edgeDark=1.-mix(.06,.55*smoothstep(.60,.70,e)*(1.-smoothstep(.70,.78,e)),k1);
  vec3 E=pow(texture(tLM0,vLm).rgb,vec3(3.))*${EMAX.toFixed(1)}; vec3 E1=pow(texture(tLM1,vLm).rgb,vec3(3.))*${EMAX.toFixed(1)}; vec3 lit=uLamp*(dot(E,uI0)+dot(E1.xy,uI1.xy))+uMoon*uI1.z*E1.z;
  vec3 glass=uMoon*uI1.z*T*pat*edgeDark*1.15+lit*vec3(.10,.125,.12);
- for(int i=0;i<2;i++){ float I=i==0?uI0.y:uI1.x; if(I<.001) continue; vec3 lp=i==0?uLP[1]:uLP[3]; vec3 L=lp-vP; float d2=dot(L,L); L/=sqrt(d2); vec3 Hh=normalize(L+V); vec3 n2=normalize(N+vec3(w*.35,0.)+(n-N)*.25); glass+=uLamp*I*(pow(max(dot(n2,Hh),0.),260.)*5.+pow(max(dot(n2,Hh),0.),28.)*.10)/d2; }
+ for(int i=0;i<2;i++){ float I=i==0?uI0.y:uI1.x; if(I<.001) continue; vec3 lp=i==0?uLP[1]:uLP[3]; vec3 L=lp-vP; float d2=dot(L,L); L/=sqrt(d2); vec3 Hh=normalize(L+V); vec3 n2=normalize(N+vec3(w*.35,0.)+(n-N)*.25); float ks=mix(.36,1.,k2); glass+=uLamp*I*(pow(max(dot(n2,Hh),0.),260.*ks)*5.*ks+pow(max(dot(n2,Hh),0.),28.)*.10)/d2; }
  vec3 col=mix(glass,lit*vec3(.20,.19,.17)+uMoon*uI1.z*.02,mort); o=vec4(col,1.); }`);
 
 // Sokak kapısının ve bodrum penceresinin buzlu camı: kar yığını, sokak lambası, dışarıda yağan kar
 export const frostMat = (modU, drift = 0.95, lampP = [0.42, 1.95]) => mk(modU, `uniform float uDrift; uniform vec2 uSt;
-void main(){ vec2 p=vUv; float peb=vn(p*95.)*.6+vn(p*210.+5.)*.4; vec2 q=p+(vec2(vn(p*48.),vn(p*48.+9.))-.5)*.055;
+void main(){ vec2 p=vUv; float pw=max(fwidth(p.x),fwidth(p.y)); float peb=mix(.5,vn(p*95.),1.-smoothstep(.30,.95,pw*95.))*.6+mix(.5,vn(p*210.+5.),1.-smoothstep(.30,.95,pw*210.))*.4; vec2 q=p+(vec2(vn(p*48.),vn(p*48.+9.))-.5)*.055;
  float dr=uDrift+.16*vn(vec2(q.x*1.7+3.,1.))+.05*sin(q.x*5.1); float sn=smoothstep(dr+.045,dr-.06,q.y);
  float fl=vn(vec2(q.x*9.+.6*sin(uTime*.5+q.y),q.y*6.+uTime*1.9))*.6+vn(vec2(q.x*17.-uTime*.3,q.y*13.+uTime*3.1))*.4; float sky=.50+.22*q.y;
  float st=exp(-dot(q-uSt,q-uSt)*4.2); vec3 V=normalize(cameraPosition-vP); float ang=.55+.45*pow(abs(dot(V,normalize(vN))),.6);

@@ -85,6 +85,7 @@ Sahne dışı denemeler:
 | `node tools/test/girdi.cjs` ve `… girdi.cjs mob` | Gerçek fare, klavye ve dokunma olaylarıyla oynar |
 | `node tools/test/zor.cjs` | Ses aygıtı, depolama ya da imleç kilidi olmayan, F klavyeli, ekran kartı zayıf tarayıcılar |
 | `node tools/test/sizinti.cjs` | Bölümleri defalarca oynatıp bellek artışı arar |
+| `node tools/test/sicrama.cjs` | Bütün katlarda beliren, kaybolan, titreyen bir şey arar (yaklaşık on beş dakika) |
 | `node tools/test/olcek.mjs` | Otomatik çözünürlüğü on ekran ve kart modelinde dener (tarayıcı gerekmez) |
 
 | Klasör | İçinde ne var |
