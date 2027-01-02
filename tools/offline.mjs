@@ -18,6 +18,7 @@ let html = readFileSync(join(game, 'index.html'), 'utf8');
 const cut = (re, to) => { if (!re.test(html)) throw new Error('index.html beklenen gibi değil: ' + re); html = html.replace(re, () => to); };
 cut(/<link rel="stylesheet" href="style\.css">\n?/, `<style>\n${css}\n</style>\n`);
 cut(/<script type="importmap">.*?<\/script>\n?/s, '');
+cut(/<link rel="apple-touch-icon"[^>]*>\n?/, ''); cut(/<link rel="manifest"[^>]*>\n?/, ''); // dosya tek başına: yanında simge ve bildirim yok
 cut(/<script type="module" src="src\/main\.js"><\/script>/, `<script>globalThis.__EMBED=${JSON.stringify(embed)}</script>\n<script type="module">${js.replaceAll('</script', '<\\/script')}</script>`);
 writeFileSync(out, html);
 console.log(relative(process.cwd(), out), (html.length / 1048576).toFixed(1) + ' MB', Object.keys(embed).length + ' varlık gömüldü');

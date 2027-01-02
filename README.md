@@ -1,6 +1,8 @@
 # EŞİK — kırkıncı gece
 
-Three.js ile yapılmış, 12–18 dakikalık, birinci şahıs bir korku hikâyesi. 1987 kışı, İstanbul. Karın altında
+![Karanlık bir sahanlıkta EŞİK yazısı; I harfinin noktası, yanan merdiven düğmesi](game/kapak.jpg)
+
+Three.js ile yapılmış, 15–20 dakikalık, birinci şahıs bir korku hikâyesi. 1987 kışı, İstanbul. Karın altında
 kalmış bir apartmanda kapıcının zili çalar. Zil çalınca çıkılır. Beş zil, bir sonsuz merdiven, iki son.
 
 ## Oynamak
@@ -19,7 +21,17 @@ kalmış bir apartmanda kapıcının zili çalar. Zil çalınca çıkılır. Be�
 | Menü | Esc ya da P | Start | sağ üstteki iki çizgi |
 
 İlerleme her zilde kaydedilir. Oyun bir kez bitince ana menüde zil seçme açılır.
-Görüntü ağır gelirse: Ayarlar → Görüntü → Düşük.
+
+Kâğıtlara, deftere, takvime yaklaşıp **Kullan** ile yakından bakabilirsiniz; yürümeye davranınca bakış geri çekilir.
+Hiçbiri zorunlu değildir, hepsi bir şey söyler.
+
+Ayarlar:
+
+* **Görüntü** ağır gelirse Düşük'e alın. Otomatik, kare hızına göre çözünürlüğü kendi ayarlar.
+* **Ses betimleme** konuşma dışındaki sesleri de yazar ve yönünü söyler: *topuk sesi, solda*.
+* **Alt yazı** boyu, **baş sallanması**, **titreşim** (telefon ve oyun kolu) ve **ters dikey bakış** ayrı ayrı seçilir.
+
+Telefonda ana ekrana eklerseniz tam ekran açılır.
 
 ## Geliştirmek
 
@@ -46,14 +58,26 @@ node tools/test/daemon.cjs
 node tools/test/oynat.mjs a full
 ```
 
+Öteki denemeler de aynı yoldan çalışır; her biri `tools/test/sahneler/` içinde bir dosyadır. En çok işe yarayanlar:
+
+| Sahne | Ne yapar |
+|---|---|
+| `full` | Oyunu baştan sona, iki sonuyla oynar |
+| `maymun` | Dalgın oyuncu: hedeften sapar, olmadık yerde olmadık şeye basar. Takılma, duvardan geçme, kilitlenme arar |
+| `sayi` | Bütün katlarda yüzlerce bakışta bozuk piksel arar |
+| `ui` | Menüler, ayarlar, alt yazılar |
+| `c1` … `c5`, `flat`, `good`, `bad`, `cuma` | Bölüm bölüm ekran görüntüsü (`tools/test/cikti/`) |
+
+Gerçek fare, klavye ve dokunma olaylarıyla deneme: `node tools/test/girdi.cjs` ve `node tools/test/girdi.cjs mob`.
+
 | Klasör | İçinde ne var |
 |---|---|
-| `game/src/story` | Bölümler, replikler, iki son |
-| `game/src/engine` | Yürüyüş, girdi, merdiven otomatiği, "o", gölgeler |
-| `game/src/render` | Yüzey gölgelendiricisi, ışık haritaları, görüntü sonrası işlemler |
+| `game/src/story` | Bölümler, replikler, yakından bakılan şeyler, iki son |
+| `game/src/engine` | Yürüyüş, girdi, eller, merdiven otomatiği, "o", gölgeler |
+| `game/src/render` | Yüzey gölgelendiricisi, ışık haritaları, ışık huzmesi, görüntü sonrası işlemler |
 | `game/src/world` | Apartmanın tamamı; kodla kurulan geometri |
 | `game/src/audio` | Yönlü ses, mekân yankıları, ses düzeyleri |
-| `tools` | Işık pişirici, doku, ses ve kumaş üreticileri, testler (oyunu çalıştırmak için gerekmez) |
+| `tools` | Işık pişirici; el, ayakkabı, kumaş, doku ve ses üreticileri; testler (oyunu çalıştırmak için gerekmez) |
 | `TASARIM.md` | Hikâye ve tasarım notları. **Oyunu bitirmeden okumayın.** |
 
 Geometriyi değiştirirseniz o modülün ışığını `tools/bake/bake.sh` ile yeniden pişirmeniz gerekir.

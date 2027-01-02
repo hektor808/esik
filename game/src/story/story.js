@@ -121,7 +121,7 @@ export class Story {
   async ink(i, slow = 1) {
     const L = this.g.live, [name, px, py, spans] = INK[i], w = ATLAS[name][2], tick = name === 'tik', at = { x: BOOK.p[0], y: ROOMY + 0.75, z: BOOK.p[2] };
     for (const [a, b] of spans) {
-      const len = (tick ? 0.34 : (b - a) * 0.0088) * slow, way = (u) => (tick ? (u < 0.34 ? 2 + u / 0.34 * 12 : 14 - (u - 0.34) / 0.66 * 30) : 5 + 8 * Math.sin(u * (b - a) * 0.42) + 3 * Math.sin(u * (b - a) * 0.93 + 1)); await this.pen(px + a, py + way(0), tick ? 0.42 * slow : 0.26); this.g.audio.play(tick ? 'pen' : 'write', { ...at, gain: 0.9, rate: tick ? 1 / slow : 1 }); let t = 0;
+      const len = (tick ? 0.34 : (b - a) * 0.0088) * slow, way = (u) => (tick ? (u < 0.34 ? 2 + u / 0.34 * 12 : 14 - (u - 0.34) / 0.66 * 30) : 5 + 8 * Math.sin(u * (b - a) * 0.42) + 3 * Math.sin(u * (b - a) * 0.93 + 1)); await this.pen(px + a, py + way(0), tick ? 0.42 * slow : 0.26); this.g.audio.play(tick ? 'pen' : 'write', { ...at, gain: tick ? 1 : 1.4, rate: tick ? 1 / slow : 1 }); let t = 0;
       await this.until((dt) => { t += dt / len; const u = c01(t), x = a + (b - a) * u; L.part(i, x / w); this.penAt = { x: px + x, y: py + way(u), l: 0 }; L.handW.g.position.set(-0.10 + (px + x) * BOOK.px, 0.1346 - (py + way(u) * 0.8) * BOOK.px, 0.0042); return t >= 1; });
     } L.part(i, 1); await this.wait(tick ? 0.15 : 0.08);
   }
