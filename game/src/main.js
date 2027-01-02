@@ -9,6 +9,7 @@ import { World, slotOf, treadY } from './engine/world.js';
 import { Input } from './engine/input.js';
 import { Player, damp } from './engine/player.js';
 import { Lamps, LAMP_POWER } from './engine/lamps.js';
+import { Scaler } from './engine/olcek.js';
 import { Shadows } from './engine/shadow.js';
 import { Live, SOCKET } from './engine/live.js';
 import { Her } from './engine/her.js';
@@ -22,7 +23,7 @@ const DEF = { vol: 0.9, sens: 1, bright: 1, quality: 'auto', sub: 1, bob: 1, cc:
 const Q = { low: { scale: 0.64, aa: 2, sh: 512, face: 256, bulbSh: false }, mid: { scale: 0.85, aa: 2, sh: 768, face: 384, bulbSh: true }, high: { scale: 1, aa: 4, sh: 1024, face: 512, bulbSh: true } };
 
 class Game {
-  constructor() { this.ui = new UI(); this.S = store.get(DEF); this.t = 0; this.state = 'load'; this.exp = 1; this.expT = 1; this.expK = 1; this.spots = []; this.fx = { fade: 1, fadeT: 1, fadeK: 2, cold: 0, blink: 0, peep: 0, cover: 0, day: 0, white: 0, bloom: 0.045, vig: 0.62 }; this.ft = []; this.scaleK = 1; this.inv = {}; this.fov = 72; this.safe = false; this.view = { bag: 0, hand: 0, shoes: 0 }; this.moon = 1; this.bulbPow = 0; this.bulbT = 0; }
+  constructor() { this.ui = new UI(); this.S = store.get(DEF); this.t = 0; this.state = 'load'; this.exp = 1; this.expT = 1; this.expK = 1; this.spots = []; this.fx = { fade: 1, fadeT: 1, fadeK: 2, cold: 0, blink: 0, peep: 0, cover: 0, day: 0, white: 0, bloom: 0.045, vig: 0.62 }; this.scaleK = 1; this.inv = {}; this.fov = 72; this.safe = false; this.view = { bag: 0, hand: 0, shoes: 0 }; this.moon = 1; this.bulbPow = 0; this.bulbT = 0; }
 
   async boot() {
     const ui = this.ui, cv = document.getElementById('view'); let n = 0; const total = 2 + TEX.color.length + TEX.data.length + ALL.length + 4, tick = () => ui.progress(Math.min(0.97, ++n / total)); document.fonts?.load?.('300 40px Jost', 'EŞIK'); document.fonts?.load?.('italic 20px Spectral', 'ışğ');
@@ -34,8 +35,8 @@ class Game {
     await this.nap(); this.world = new World(b); this.world.prepare(); this.live = new Live(b); this.live.build(); tick(); await this.nap();
     this.in = new Input(cv); this.player = new Player(this.cam, this.world, this.in); this.lamps = new Lamps(b); this.shadows = new Shadows(r); this.her = new Her(this); this.hands = new Hands(this); this.man = new ManShadow(); this.post = new Post(r); this.scene.add(b.group, this.live.group); this.eyeU = lightUniforms(true); this.story = new Story(this); this.player.onStep = (f, st, run) => this.audio.step(f, st, run); this.applyAll(); this.hook(); tick();
     // ilk karelerde takılma olmasın: bütün malzemeleri ve kopyaları önden çiz
-    for (const it of this.live.items) it.g.visible = true; this.world.seeAll = true; for (const mode of ['loop', 'son', 'normal']) { this.world.use(mode); if (mode === 'loop') this.world.loop(2); else if (mode === 'son') this.world.last(); for (const m of b.inst) m.group.visible = true; await this.r.compileAsync?.(this.scene, this.cam).catch?.(() => {}); const fc = []; this.scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { fc.push(o); o.frustumCulled = false; } }); this.post.size(64, 36); G.uBulbOn.value = 0; this.shadows.bulb(b.casters, new THREE.Vector3(0, 5, 1), null, this.cam); this.post.render(this.scene, this.cam); for (const o of fc) o.frustumCulled = true; await this.nap(); } this.world.normal(); this.world.seeAll = false; for (const it of this.live.items) it.g.visible = false; tick();
-    await document.fonts?.ready; this.resize(); ui.progress(1); this.last = performance.now(); this.title(); requestAnimationFrame((t) => this.frame(t)); setTimeout(() => ui.on('load', false), 250);
+    for (const it of this.live.items) it.g.visible = true; const st = this.live.strip(0, 5, 1, 1); st.u.uI.value = 1; this.live.print(0, 5, 1, 0, true); for (const q of this.live.sun) q.visible = true; this.live.ray.visible = this.live.veil.visible = this.live.glow.visible = true; this.world.seeAll = true; for (const mode of ['loop', 'son', 'normal']) { this.world.use(mode); if (mode === 'loop') this.world.loop(2); else if (mode === 'son') this.world.last(); for (const m of b.inst) m.group.visible = true; await this.r.compileAsync?.(this.scene, this.cam).catch?.(() => {}); const fc = []; this.scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { fc.push(o); o.frustumCulled = false; } }); this.post.size(64, 36); G.uBulbOn.value = 0; this.shadows.bulb(b.casters, new THREE.Vector3(0, 5, 1), null, this.cam); this.post.render(this.scene, this.cam); for (const o of fc) o.frustumCulled = true; await this.nap(); } this.live.dropStrip(st); this.live.clearPrints(); this.live.veil.visible = this.live.glow.visible = false; this.world.normal(); this.world.seeAll = false; for (const it of this.live.items) it.g.visible = false; tick();
+    await document.fonts?.ready; this.resize(); ui.progress(1); this.title(); this.weigh(); this.last = performance.now(); requestAnimationFrame((t) => this.frame(t)); setTimeout(() => ui.on('load', false), 250);
   }
   nap() { return new Promise((r) => setTimeout(r, 0)); }
 
@@ -47,7 +48,7 @@ class Game {
   }
   applyAll(k) {
     const S = this.S; this.in.sens = S.sens; this.in.invert = S.invert; this.in.vib = S.vib; this.player.bobK = S.bob; this.audio.volume(S.vol); document.documentElement.style.setProperty('--sub', S.sub);
-    if (!k || k === 'quality') { const auto = this.in.isTouch ? 'low' : 'high'; this.q = { ...Q[S.quality === 'auto' ? auto : S.quality] }; this.scaleK = 1; this.post.samples = this.q.aa; if (this.w) this.resize(true); }
+    if (!k || k === 'quality') { const auto = this.in.isTouch ? 'low' : 'high'; this.q = { ...Q[S.quality === 'auto' ? auto : S.quality] }; this.scaleK = 1; this.scaler = new Scaler(this.in.isTouch ? 0.55 : 0.5); this.post.samples = this.q.aa; if (this.w) this.resize(true); }
   }
   resize(force) {
     const w = innerWidth || 16, h = innerHeight || 9, dpr = Math.min(devicePixelRatio || 1, 2), cap = Math.min(1, Math.sqrt((this.in.isTouch ? 1.1e6 : 2.9e6) / (w * h * dpr * dpr))), s = this.fixedScale || dpr * cap * this.q.scale * this.scaleK; this.w = w; this.h = h; this.r.setPixelRatio(s); this.r.setSize(w, h, false); const W = Math.max(16, Math.floor(w * s)), Hh = Math.max(9, Math.floor(h * s)); this.post.size(W, Hh); this.live.px = Hh; this.cam.aspect = w / h; this.setFov(); if (this.state === 'title') this.aimTitle();
@@ -100,8 +101,13 @@ class Game {
   frame(now) {
     requestAnimationFrame((t) => this.frame(t)); if (this.manual || this.lost) return; const raw = (now - this.last) / 1000; this.last = now; if (document.hidden) return; const dt = Math.min(0.05, Math.max(0.001, raw)); this.perf(raw); this.step(dt); this.draw();
   }
-  perf(dt) { // kare süresine göre çözünürlük
-    if (this.S.quality !== 'auto' || this.fixedScale || this.state === 'pause' || dt > 0.4) return; this.ft.push(dt); if (this.ft.length < 75) return; const a = [...this.ft].sort((x, y) => x - y)[45]; this.ft.length = 0; const s = this.scaleK, lo = this.in.isTouch ? 0.55 : 0.5; if (a > 0.0225 && s > lo) { this.scaleK = Math.max(lo, s * (a > 0.034 ? 0.76 : 0.87)); if (this.scaleK < 0.75 && this.post.samples > 2) this.post.samples = 2; this.resize(); this.upAt = 8; } else if (a < 0.0125 && s < 1 && (this.upAt = (this.upAt ?? 8) - 1) <= 0) { this.scaleK = Math.min(1, s * 1.09); this.resize(); this.upAt = 10; }
+  perf(dt) { // kare süresine göre çözünürlük (engine/olcek.js)
+    if (this.S.quality !== 'auto' || this.fixedScale || this.state === 'pause') return; const s = this.scaler.push(dt); if (s !== null) this.rescale(s);
+  }
+  rescale(s) { this.scaleK = s; this.post.samples = s < 0.75 ? Math.min(2, this.q.aa) : this.q.aa; this.resize(); }
+  weigh() { // açılışta ekran kartını tart: ilk kareden doğru çözünürlükle başlasın
+    if (this.S.quality !== 'auto' || this.fixedScale) return; const gl = this.r.getContext(), px = new Uint8Array(4), one = () => { this.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; this.step(1 / 60); one(); const t = performance.now(); let n = 0; do { one(); n++; } while (n < 10 && performance.now() - t < 200); const ms = (performance.now() - t) / n;
+    if (ms > 11.5) { const s = Math.max(this.scaler.lo, Math.min(1, Math.sqrt(11.5 / ms))); this.scaler.s = s; this.rescale(s); } // oyunun en ağır bakışı başlıktan üçte bir pahalı
   }
   step(dt) {
     if (this.state === 'pause') { this.in.poll(dt); this.padMenu(); this.in.end(); return; } if (this.state === 'title') this.padMenu(); this.t += dt; const t = this.t, P = this.player, b = this.b, fx = this.fx; G.uTime.value = t; this.in.poll(dt); this.story.update(dt); 
