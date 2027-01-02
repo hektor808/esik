@@ -127,10 +127,27 @@ export class Story {
   }
   async home() { const g = this.g; await this.until(() => g.world.inK && g.world.roomDoor.a < 0.05 && g.player.slot === -1); }
 
+  // ================================================================ açılış: dört cümle, dört ağır plan
+  async opening() {
+    const g = this.g, { player: P, lamps, audio, fx, ui, live } = g; g.noPick = true; P.canMove = P.canLook = false; P.stand = 1; g.man.on = false; g.expK = 2.2; audio.scene('cards'); const st = [-1, 1].map((q) => live.strip(q * 0.88, Y(2), 0, 1)); st[0].t = 0.55; st[1].t = 0.9;
+    const PLAN = [ // yazı, [x, y, z, yaw, pitch, göz yüksekliği] baştan sona, görüş açısı, otomatiğin attığı an
+      ['İstanbul, Mart 1987.', [0, Y(0), -0.20, 0, 0.055, 0.74], [0, Y(0), -0.78, 0, 0.07, 0.74], 46],
+      ['Üç gündür kar yağıyor.', ...(g.cam.aspect < 0.9 ? [[-0.40, Y(2), 0.70, Math.PI - 0.05, -0.14, 1.40], [-0.34, Y(2), 0.95, Math.PI - 0.03, -0.12, 1.44]] : [[-0.62, Y(2), 1.00, Math.PI - 0.36, 0.06, 1.24], [-0.50, Y(2), 1.24, Math.PI - 0.33, 0.09, 1.30]]), 54], // dik ekranda pencereler ortada
+      ['Saadet Apartmanı’nda dokuz daire, bir kapıcı var.', [0.86, Y(2) + 1.44, 4.35, 0.06, -0.37, 1.30], [0.82, Y(2) + 1.44, 4.05, 0.05, -0.38, 1.24], 50, 2.7],
+      ['Zil çalınca çıkılır.', [0.20, Y(-1), -2.38, -Math.PI / 2, 0.095, 1.44], [0.46, Y(-1), -2.38, -Math.PI / 2, 0.105, 1.44], 40],
+    ];
+    for (const [text, a, b, fov, cut] of PLAN) {
+      const T = 2.9 + text.length * 0.018; let q = 0, go = true, skip = false; g.fov = fov; g.setFov(); if (cut) lamps.press(99); else lamps.off(true);
+      const at = (k) => { const v = (i) => a[i] + (b[i] - a[i]) * k; P.x = v(0); P.y = P.cy = v(1); P.z = v(2); P.yaw = v(3); P.pitch = v(4); P.h = v(5); }; at(0); this.each((dt) => { q += dt; at(Math.min(1, q / (T + 2.6))); if (cut && q > cut && lamps.on) lamps.off(); return !go; });
+      await this.wait(0.12); g.exp = g.expT; fx.fadeT = 0; fx.fadeK = 1.0; const gec = () => (skip ||= g.in.useEdge); await this.until(gec, 0.75); if (!skip) { ui.card(text, 'alt'); await this.until(gec, T); ui.card(null); } await this.fade(1, skip ? 4 : 1.5); go = false; await this.wait(0.05);
+    }
+    lamps.off(true); for (const s of st) live.dropStrip(s); g.fov = 72; g.setFov(); g.man.on = true; g.expK = 1; await this.wait(0.3);
+  }
+
   // ================================================================ 1. zil
   async ch1({ intro }) {
     const g = this.g, { player: P, lamps, live, audio, view } = g; this.dur = 26; this.seat(); const st = live.strip(0.88, Y(2), 0, 1); this.life(1); live.show(live.bag, 1.20, Y(2), 0.27, 0.5);
-    if (intro) { g.noPick = true; audio.scene('cards'); await this.wait(0.6); for (const c of ['İstanbul, Mart 1987.', 'Üç gündür kar yağıyor.', 'Saadet Apartmanı’nda dokuz daire, bir kapıcı var.', 'Zil çalınca çıkılır.']) await this.card(c, 3.0 + c.length * 0.018); }
+    if (intro) { await this.opening(); this.seat(); }
     await this.wake('21.10'); audio.radio('music', 0.5); this.radioLight(0.8); await this.wait(1.2); await this.bell(4); this.think('Dört numara.'); await this.rise(); audio.radio('music', 0.30);
     const wasd = ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map((k) => g.in.names[k]).join(' ');
     this.goal(g.in.isTouch ? 'Sol yanla yürü, sağ yanla bak.' : g.in.last === 'pad' ? 'Sol çubukla yürü, sağ çubukla bak.' : g.in.noLock ? `Yürümek için ${wasd}, bakmak için basılı tutup sürükle.` : `Yürümek için ${wasd}, bakmak için fare.`, 5); this.go(async () => { await this.wait(6.5); this.goal('Dört numara çağırıyor. İkinci kat.', 7); });
@@ -187,13 +204,14 @@ export class Story {
   // sonsuz merdiven: hep ikinci kat. Zil yukarıda çalıyor.
   async loop(cont = false) {
     const g = this.g, { player: P, lamps, live, audio, her, world: W } = g; this.dur = 11; her.off(); her.body = true; const base = cont ? 2 : 2; W.loop(2); if (!cont) { P.set(0.2, Y(2), 0.9, Math.PI, 0); audio.scene('stairs'); await this.fade(0, 1); } her.onCatch = () => this.caught(3, 'loop'); her.onPass = () => audio.play('breath', { ...her.pos, y: her.pos.y + 1.1, gain: 0.5, her: true }); her.onBlock = () => { audio.play('breath', { ...her.pos, y: her.pos.y + 1.1, gain: 0.6, her: true }); this.think('Yol ver.'); };
-    const seen = new Set([2]); let down = 0, last = 2, bellT = 9, hint = 0, done = false, sent = 0, st = null; this.noBells = false; const strip = live.strip(-0.88, -999, 0, 1), fer = live.strip(0.88, -999, 0, 1); const room = () => { const k = W.exit ? W.exit.slot : -1; live.bulbK.g.position.y = k * D.H + SOCKET.K; live.book.position.y = k * D.H + BOOK.p[1] + D.H; };
+    const seen = new Set([2]); let down = 0, last = 2, bellT = 9, hint = 0, told = 0, done = false, sent = 0, st = null; this.noBells = false; const strip = live.strip(-0.88, -999, 0, 1), fer = live.strip(0.88, -999, 0, 1); const room = () => { const k = W.exit ? W.exit.slot : -1; live.bulbK.g.position.y = k * D.H + SOCKET.K; live.book.position.y = k * D.H + BOOK.p[1] + D.H; };
     this.each((dt) => { if (done) return true; const s = P.slot, land = P.z < 1.6 && P.y - Y(s) < 0.05; if (land && s !== last) { if (!seen.has(s)) { seen.add(s); down++; } last = s; if (this.bells) for (const k in this.bells) if (k.endsWith('d')) delete this.bells[k]; } if (land && down >= 2 && !W.exitOn) W.exitOn = true;
       // çıkış hep bir üst katta: oyuncu göremezken yerini değiştir
       if (W.exitOn && (P.z < 1.6 && P.y - Y(s) < 0.05) && W.exit?.slot !== s + 1 && W.exit?.slot !== s) { W.setExit(s + 1); room(); strip.gap.position.y = Y(s + 1) + 0.0345; strip.fl.position.y = Y(s + 1) + 0.0035; strip.t = 1; }
       bellT -= dt; if (bellT <= 0) { const ex = W.exit ? W.exit.slot : s + 1; this.snd('kbell', -0.6, Y(ex) + 1.9, -2.0, { gain: 1, door: 1 }); bellT = bellT < -50 ? 9 : 2.0; if (++sent % 3 === 0) bellT = 11; }
       // arkasından iner
       if (down >= 1 && !her.on && !lamps.on && P.slot === s) { her.place(P.y / D.H + 1.55, -1); her.walk(P.y / D.H - 6, { pace: 0.86, lethal: true }); } if (her.on && her.n / NP < P.y / D.H - 1.7) her.off(); if (her.on && her.n / NP > P.y / D.H + 2.4 && !lamps.on) { her.place(P.y / D.H + 1.55, -1); her.walk(P.y / D.H - 6, { pace: 0.86, lethal: true }); }
+      if (land && down >= 5 && down % 3 === 2 && told !== down && !this.talking) { told = down; this.think('Zil yukarıda çalıyor.'); } // hâlâ iniyorsa
       // dört numara
       if (land && down >= 2 && hint < (down >= 3 ? 2 : 1) && P.x > -0.3 && !this.talking) { hint++; const id = hint === 1 ? 'f5' : 'f6'; this.go(async () => { this.talking = true; fer.gap.position.y = Y(s) + 0.0345; fer.fl.position.y = Y(s) + 0.0035; fer.t = 0.8; try { await this.wait(0.5); await this.voice(id, { x: 0.88, y: Y(s) + 1.35, z: -0.35 }, { door: 1, who: id === 'f5' ? undefined : null }); } finally { this.talking = false; fer.t = 0; } }); }
       return false; });

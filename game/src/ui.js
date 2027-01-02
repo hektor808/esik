@@ -16,13 +16,14 @@ export class UI {
   // ses betimleme satırı: aynı ses üst üste yazılmaz, en çok iki satır durur
   cc(t) { const L = (this.ccL ||= []), k = t.split(',')[0], o = L.find((q) => q.k === k); if (o) { if (o.t > 0.5) { o.e.textContent = t; o.t = Math.min(o.t, 1.2); } return; } while (L.length > 1) L.shift().e.remove(); const e = document.createElement('div'); e.textContent = t; $('cc').append(e); void e.offsetWidth; e.classList.add('on'); L.push({ k, e, t: 0 }); }
   clearSubs() { for (const q of this.ccL || []) q.e.remove(); this.ccL = []; this.subQ.length = 0; if (this.cur) { this.cur.el.remove(); this.cur = null; } $('subs').textContent = ''; }
-  update(dt) {
+  update(dt, free = false) { // free: oyuncu serbest geziyor
     if (!this.cur && this.subQ.length) { const s = this.subQ.shift(), e = document.createElement('div'); e.className = s.think ? 'think' : 'voice'; if (s.who) { const w = document.createElement('small'); w.textContent = s.who; e.append(w); } e.append(s.text); $('subs').append(e); void e.offsetWidth; e.classList.add('on'); s.el = e; this.cur = s; }
     if (this.cur) { const s = this.cur; s.t += dt; if (s.t > s.d && !s.out) { s.out = true; s.el.classList.remove('on'); } if (s.t > s.d + 0.42) { s.el.remove(); this.cur = null; } }
     if (this.ccL) for (const q of [...this.ccL]) { q.t += dt; if (q.t > 2.6) q.e.classList.remove('on'); if (q.t > 3.1) { q.e.remove(); this.ccL.splice(this.ccL.indexOf(q), 1); } }
     if (this.gt > 0) { this.gt -= dt; if (this.gt <= 0) $('goal').classList.remove('on'); }
+    else if (free && this.goalText && (this.idle += dt) > this.due) { this.due += 45; this.goal(undefined, 5); } // bir dakikadır aynı hedefteyse kendiliğinden hatırlat
   }
-  goal(text, show = 6) { if (text !== undefined) { this.goalText = text; $('goal').textContent = text; $('pgoal').textContent = text; } if (!this.goalText) { $('goal').classList.remove('on'); return; } this.gt = show; $('goal').classList.add('on'); }
+  goal(text, show = 6) { if (text !== undefined) { this.goalText = text; this.idle = 0; this.due = 60; $('goal').textContent = text; $('pgoal').textContent = text; } if (!this.goalText) { $('goal').classList.remove('on'); return; } this.gt = show; $('goal').classList.add('on'); }
   card(text, cls = '', small) { const c = $('card'); if (text === null) { c.classList.remove('on'); return; } c.className = cls; c.textContent = text; if (small) { const s = document.createElement('small'); s.textContent = small; c.append(s); } void c.offsetWidth; c.classList.add('on'); }
   menu(id, items) { const n = $(id); n.textContent = ''; items.forEach(([t, f, main]) => { const b = document.createElement('button'); b.textContent = t; if (main) b.className = 'main'; b.onclick = (e) => { e.stopPropagation(); f(); }; n.append(b); }); }
   options(S, apply, { buzz = false } = {}) {

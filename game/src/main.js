@@ -115,7 +115,7 @@ class Game {
     // oda ışıkları
     const fl = 0.86 + 0.09 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1) + 0.05 * Math.sin(t * 17.7) * Math.sin(t * 11.3); this.roomLv = damp(this.roomLv ?? 1, this.roomOn ? 1 : 0, this.roomOn ? 14 : 9, dt); b.room.bulb = this.roomLv * (1 + 0.01 * Math.sin(t * 57) + 0.015 * Math.sin(t * 2.9) * Math.sin(t * 4.7)) * (this.brown ?? 1); this.fireLv = damp(this.fireLv ?? 1, this.fireK, 0.8, dt); b.room.fire = fl * this.fireLv; this.live.bulbK.on(b.room.bulb); b.moon = this.moon; const rd = this.world.roomDoor; b.spill = rd && rd.slot === -1 ? Math.min(1, Math.max(0, (rd.a - 0.02) / 1.4)) ** 0.8 : 0; b.update(); 
     this.hands.update(dt, t); this.live.update(dt, t, this.cam, P); this.expose(dt); this.pick(dt);
-    fx.fade += (fx.fadeT - fx.fade) * (1 - Math.exp(-dt * fx.fadeK * 2.2)); if (Math.abs(fx.fade - fx.fadeT) < 0.004) fx.fade = fx.fadeT; this.audio.update(dt, this.cam, P); this.ui.update(dt); if (this.in.isTouch) { this.ui.on('touch', this.state === 'play' && fx.fade < 0.9); this.ui.el('touch').classList.toggle('sus', !!this.noPick && !P.canMove && !P.canLook && !this.story.reading); } this.in.end();
+    fx.fade += (fx.fadeT - fx.fade) * (1 - Math.exp(-dt * fx.fadeK * 2.2)); if (Math.abs(fx.fade - fx.fadeT) < 0.004) fx.fade = fx.fadeT; this.audio.update(dt, this.cam, P); this.ui.update(dt, this.state === 'play' && P.canMove && !this.noPick && !this.story.talking && !this.her.on); if (this.in.isTouch) { this.ui.on('touch', this.state === 'play' && fx.fade < 0.9); this.ui.el('touch').classList.toggle('sus', !!this.noPick && !P.canMove && !P.canLook && !this.story.reading); } this.in.end();
   }
   // göz uyumu: bulunduğun yerin ışığından
   expose(dt) {
