@@ -63,6 +63,7 @@ export class Building {
     const U = (a) => new THREE.BufferAttribute(a, 3, true); at.aV0 = U(a0); at.aV1 = U(a1); at.aV2 = U(a2);
     // sondalar
     const pp = probes(name), pr = pp.map((p, i) => { const f = new Float32Array(54); for (let d = 0; d < 6; d++) for (let c = 0; c < 9; c++) { const e = (v[(k + i * 6 + d) * 9 + c] ?? 0) / 255; f[d * 9 + c] = c < 6 ? e * e * e * EMAX : e; } return { p, f }; });
+    { const t = (q) => q.f.reduce((s, x, i) => s + (i % 9 < 6 ? x : 0), 0), M = pr.map(t).sort((a, b) => a - b)[pr.length >> 1]; for (let i = pr.length; i--;) if (t(pr[i]) < M * 0.14) pr.splice(i, 1); } // örtünün altında kalan kör sonda: önündeki ayakkabıyı karartmasın
     const list = [], stat = [], mov = [], cloth = [];
     for (const [key, idx] of g.groups) {
       const mat = matOf(key), part = key.split('@')[1] || '', own = part && g.parts.get(part)?.own; if (!SKIP.has(mat) && !own) { if (part) mov.push([part, idx]); else for (const i of idx) stat.push(i); }

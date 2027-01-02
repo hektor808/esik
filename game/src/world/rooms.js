@@ -111,7 +111,7 @@ export function guests(g) {
 }
 
 // ---------------------------------------------------------------- dokuz numara
-export const FLAT = { hx: 1.0, hz0: -0.25, hz1: -2.60, x: 2.6, z0: -2.72, z1: -7.0, h: CEIL, lamp: [0, 2.10, -4.6], chair: [1.22, 0, -5.45, -0.60], feet: [0.86, 0, -4.96], win: [[-1.25, 0.55], [1.25, 0.55]], wy: [0.85, 2.20] };
+export const FLAT = { hx: 1.0, hz0: -0.25, hz1: -2.60, x: 2.6, z0: -2.72, z1: -7.0, h: CEIL, lamp: [0, 2.10, -4.6], chair: [1.22, 0, -5.45, -0.60], feet: [0.752, 0, -4.801], win: [[-1.25, 0.55], [1.25, 0.55]], wy: [0.85, 2.20] };
 function paper(g, O, U, w, h, holes = []) { // desenli rulo boya + üstte beyaz kuşak
   const s = 2.36; g.white(); const R = holed(w, h, holes), cut = (a, b) => R.map(([x0, y0, x1, y1]) => [x0, Math.max(a, y0), x1, Math.min(b, y1)]).filter((q) => q[3] - q[1] > 1e-4);
   g.panel('roller', O, U, EY, w, h, cut(0, s), { uo: O[0] + O[2] }); g.gloss = 9; g.panel('ceil', O, U, EY, w, h, cut(s, h), {}); g.white();
