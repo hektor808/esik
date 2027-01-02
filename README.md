@@ -71,6 +71,9 @@ node tools/test/oynat.mjs a full
 | `full` | Oyunu baştan sona, iki sonuyla oynar |
 | `maymun` | Dalgın oyuncu: hedeften sapar, olmadık yerde olmadık şeye basar. Takılma, duvardan geçme, kilitlenme arar |
 | `sayi` | Bütün katlarda yüzlerce bakışta bozuk piksel arar |
+| `catlak` | Arka planı yeşile boyar: yüzeylerin arasında kalan delikler, kılcal çizgiler ortaya çıkar |
+| `sizma` | Kapalı kapının öte yanını gizler; görüntü değişiyorsa duvar sızdırıyordur |
+| `nokta` | Çevresinden kat kat parlak, yalıtılmış noktaları sayar |
 | `ui` | Menüler, ayarlar, alt yazılar |
 | `bakis` | Yakından bakılan her şeyin kadrajı ve sözü |
 | `acilis`, `hatirlat`, `kolay` | Açılış planları ve geçilmesi; takılan oyuncuya hatırlatma; yakalanma kapalıyken karşılaşma |
@@ -120,6 +123,10 @@ Sahne dışı denemeler:
 
 Geometriyi değiştirirseniz o modülün ışığını `tools/bake/bake.sh` ile yeniden pişirmeniz gerekir.
 `node tools/test/pismis.mjs` hangi modülün pişmiş ışığı geometriyle uyuşmuyor, söyler.
+Bir modülün geometrisi aynı kalıp ışığı değişebilir: `T4S`, dördüncü katın cuma günkü hâlidir; dokuz numaranın açık kapısından ışık alır.
+
+Duvar, zemin ve tavan parçaları birbirinin 1 mm arkasına uzanır, duvarın boşluklu parçaları aynı ızgaradan kesilir. Yeni yüzey eklerken
+buna uyun, sonra `catlak` sahnesini çalıştırın. İnce bir parçanın ucunu başka bir cismin içinde başlatmayın: köşesi ışık almaz, parça baştan başa kararır.
 
 Üreticilerin yazdığı `.json` geometri ve köşe ışığı, `node tools/paket.mjs` ile oyunun okuduğu kayıpsız `.bin` paketlere döner.
 Saydamlığı olan dokular `tools/tex/ayir.py` ile renk ve saydamlık diye iki dosyaya ayrılır; ekran kartında birleşirler.

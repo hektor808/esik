@@ -9,5 +9,5 @@ for m in "$@"; do X=$W/bake/$m$S
   $PY encode.py $m $X.out ../../game/assets/lm ${Q:-84}
   # dokuz numara: örtünün inmiş hâli ayrıca
   if [ $m = N9 ]; then SHEET=1 node export.mjs N9 $S $X.bin && $W/baker $X.bin $X.out $N && SHEET=1 $PY encode.py N9s $X.out ../../game/assets/lm; fi
-  rm -f $X.bin $X.out $X.s.bin $X.s.out; done
+  rm -f $X.bin $X.out $X.s.bin $X.s.out $X*.iz; done
 node ../paket.mjs # köşe ışığı: .json -> .bin

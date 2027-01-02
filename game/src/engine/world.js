@@ -18,8 +18,8 @@ export class World {
     const put = (S, name, slot) => { const m = b.add(name, slot); S.stair.set(slot, m); S.inst.push(m); for (const p of ['L', 'R', 'C']) if (m.parts[p]) S.doors.set(slot + p, this.door(slot, p, m)); return m; };
     for (const n of ORDER) put(N, n, SLOT[n]); this.K = b.add('K', -1); this.N9 = b.add('N9', 5); N.inst.push(this.K, this.N9);
     for (let i = -2; i <= 2; i++) put(L, 'T2', 60 + i); L.inst.push(this.K);
-    const e = b.add('B', 60); e.partial = true; for (const c of [...e.group.children]) if (c !== e.parts.L && c !== e.parts.PL) e.group.remove(c); for (const c of [...e.casters.children]) if (!e.parts.L.shadows?.includes(c)) e.casters.remove(c); this.exitB = { e, d: this.door(60, 'L', e) }; L.inst.push(e);
-    const E = { stair: new Map([[4, N.stair.get(4)]]), doors: new Map(), inst: [N.stair.get(4), this.N9] }; put(E, 'SON', 5); // son sahne: gündüz, kapı açık
+    const e = b.add('B', 60); e.partial = true; for (const c of [...e.group.children]) if (c !== e.parts.L && c !== e.parts.PL && c !== e.parts.kasa) e.group.remove(c); for (const c of [...e.casters.children]) if (!e.parts.L.shadows?.includes(c)) e.casters.remove(c); this.exitB = { e, d: this.door(60, 'L', e) }; L.inst.push(e);
+    const low = [1, 2, 3], E = { stair: new Map(low.map((k) => [k, N.stair.get(k)])), doors: new Map(), inst: [...low.map((k) => N.stair.get(k)), this.N9] }; put(E, 'T4S', 4); put(E, 'SON', 5); // son sahne: gündüz, kapı açık; korkuluktan aşağı bakınca alt katlar yerinde
     this.sets = { normal: N, loop: L, son: E }; this.use('normal');
   }
   door(slot, p, m) { return { m, part: p, node: m.parts[p], hinge: m.parts[p].def.hinge, a: 0, t: 0, v: 2.2, slot, x: p === 'L' ? -D.DOOR.x : p === 'R' ? D.DOOR.x : 0, get y() { return m.y; } }; }
@@ -78,7 +78,9 @@ export class World {
     const s = slotOf(p.y), rd = this.roomDoor, fd = this.flatDoor, inK = this.K && p.z < -0.2 && this.K.slot === s && this.stair.get(s)?.name !== 'G', inN = this.mode !== 'loop' && p.z < -0.2 && this.N9.slot === s;
     if (this.K) this.K.group.visible = inK || (rd ? rd.a > 0.002 : false); if (this.N9 && this.mode !== 'loop') this.N9.group.visible = !!(inN || (fd && fd.a > 0.002) || this.showFlat);
     const shut = (inK && rd && rd.a < 0.002) || (inN && fd && fd.a < 0.002); this.inK = inK; this.inN = inN; this.shut = shut;
-    for (const [k, m] of this.stair) { const dist = Math.abs(k - s); m.group.visible = shut ? k === s : dist <= 3 || this.seeAll; if (m.ro !== dist) { m.ro = dist; m.group.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = dist; }); } }
+    for (const [k, m] of this.stair) { const dist = Math.abs(k - s); m.group.visible = shut ? k === s : dist <= 3 || this.seeAll || Math.abs(p.pitch) > 0.6; /* dik bakınca kuyunun dibi, tepesi görünür */ if (m.ro !== dist) { m.ro = dist; m.group.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = dist; }); } }
+    // odadayken sahanlığın kapı arkası boşluğu, kapı kapalıyken çerçeve ve eşikten başka her şeyi çizilmez: duvarın hemen gerisinde kenarından görünen yüzeyler yumuşatmada duvardan sızıyordu
+    const m = this.stair.get(s), az = shut ? 2 : inK || inN ? 1 : 0; if (m !== this.az?.[0] || az !== this.az?.[1]) { for (const [q, k] of [this.az || [], [m, az]]) if (q) for (const c of q.group.children) if (c.isMesh) { const { mat: t, sag } = c.userData, bos = t === 'void' && this.exit?.m === q; c.visible = !bos && (q !== m || !az || (!sag && t !== 'void' && (az < 2 || t === 'frame' || t === 'marble'))); } this.az = [m, az]; }
     if (this.exit) this.exit.e.group.visible = this.exit.m.group.visible;
     if (s !== this.slot) { this.slot = s; this.follow(s); this.onSlot?.(s); }
   }

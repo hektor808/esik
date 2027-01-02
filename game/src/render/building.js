@@ -67,8 +67,8 @@ export class Building {
     const list = [], stat = [], mov = [], cloth = [];
     for (const [key, idx] of g.groups) {
       const mat = matOf(key), part = key.split('@')[1] || '', own = part && g.parts.get(part)?.own; if (!SKIP.has(mat) && !own) { if (part) mov.push([part, idx]); else for (const i of idx) stat.push(i); }
-      const split = [[], []]; for (let i = 0; i < idx.length; i += 3) split[g.cid[idx[i]] < 0 ? 1 : 0].push(idx[i], idx[i + 1], idx[i + 2]);
-      split.forEach((ix, vlit) => { if (!ix.length) return; let A = at, I = ix; let src = null; if (own) { [A, I, src] = compact(at, ix); } const b = new THREE.BufferGeometry(); if (src) { b.userData.src = src; if (name === 'N9') b.userData.vl = [0, 1, 2].map((q) => { const a = A['aV' + q].array.slice(), d = new Uint8Array(a.length); src.forEach((o, k) => { for (let c = 0; c < 3; c++) d[k * 3 + c] = this.vlDown[o * 9 + q * 3 + c]; }); return [a, d]; }); } for (const q in A) { if (!vlit && q[0] === 'a') continue; b.setAttribute(q, A[q]); } b.setIndex(I); const c = bounds(A.position.array, I); b.boundingBox = c.box; b.boundingSphere = c.sphere; list.push({ key, mat, part, vlit: !!vlit, b }); if (own && !SKIP.has(mat)) cloth.push([part, b]); }); // şekil değiştiren kumaşın gölgesi de onunla değişir
+      const split = [[], [], [], []], iki = name === 'B' && !part && (mat === 'frame' || mat === 'marble'); for (let i = 0; i < idx.length; i += 3) split[(g.cid[idx[i]] < 0 ? 1 : 0) + (iki && g.pos[idx[i] * 3] > 0 ? 2 : 0)].push(idx[i], idx[i + 1], idx[i + 2]); // bodrumda sağdaki kömürlük kapısının kasası ayrı parça: kapıcı odasından çizilmez
+      split.forEach((ix, q) => { if (!ix.length) return; const vlit = q & 1; let A = at, I = ix; let src = null; if (own) { [A, I, src] = compact(at, ix); } const b = new THREE.BufferGeometry(); if (src) { b.userData.src = src; if (name === 'N9') b.userData.vl = [0, 1, 2].map((q) => { const a = A['aV' + q].array.slice(), d = new Uint8Array(a.length); src.forEach((o, k) => { for (let c = 0; c < 3; c++) d[k * 3 + c] = this.vlDown[o * 9 + q * 3 + c]; }); return [a, d]; }); } for (const q in A) { if (!vlit && q[0] === 'a') continue; b.setAttribute(q, A[q]); } b.setIndex(I); const c = bounds(A.position.array, I); b.boundingBox = c.box; b.boundingSphere = c.sphere; list.push({ key, mat, part, vlit: !!vlit, b, sag: q > 1 }); if (own && !SKIP.has(mat)) cloth.push([part, b]); }); // şekil değiştiren kumaşın gölgesi de onunla değişir
     }
     const caster = (ix) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', at.position); b.setIndex(ix); const c = bounds(g.pos, ix); b.boundingBox = c.box; b.boundingSphere = c.sphere; return b; };
     return (this.geo[name] = { list, parts: g.parts, probes: pr, fix: fixtures(name), shadow: stat.length ? caster(stat) : null, shadowParts: [...mov.map(([p, ix]) => [p, caster(ix)]), ...cloth] });
@@ -124,10 +124,11 @@ export class Building {
   add(name, slot) {
     const g = this.geometry(name), lm = this.lm[name], v = (x) => ({ value: x }), u = { ...lightUniforms(), tLM0: v(lm.t[0]), tLM1: v(lm.t[1]), tLM2: v(lm.t[2]), uLmSize: v(lm.S) };
     if (name === 'K' || name === 'N9') u.uLamp = G.uLampS; if (name === 'B') u.uT2 = v(new THREE.Color(1, 1, 1)); // merdiven lambası kızarırken odanınki kızarmaz
-    if (name === 'K') u.uT1 = v(new THREE.Color(1, 0.40, 0.17)); if (name === 'N9') u.uT1 = v(new THREE.Color(1, 1.12, 1.55)); if (name === 'SON') { u.uT1 = v(new THREE.Color(0.30, 0.47, 1.0)); u.uMoon = v(new THREE.Color(1, 0.90, 0.72)); }
+    if (name === 'K') u.uT1 = v(new THREE.Color(1, 0.40, 0.17)); if (name === 'N9') u.uT1 = v(new THREE.Color(1, 1.12, 1.55)); if (name === 'SON' || name === 'T4S') { u.uT1 = v(new THREE.Color(0.30, 0.47, 1.0)); u.uMoon = v(new THREE.Color(1, 0.90, 0.72)); }
     const m = { name, slot, u, g, group: new THREE.Group(), parts: {}, mats: {}, casters: new THREE.Group() };
+    if (name === 'T4S') m.gun = { ...u, uI0: v(new THREE.Vector3()), uI1: v(new THREE.Vector3()) }; // camın ve sönük kürenin ışığı gökyüzünden, kapıdan değil
     for (const e of g.list) {
-      const key = e.mat + (e.vlit ? 'v' : ''), mt = (m.mats[key] ||= this.material(e.mat, u, e.vlit, name)), me = new THREE.Mesh(e.b, mt); me.matrixAutoUpdate = false; me.userData.mat = e.mat;
+      const key = e.mat + (e.vlit ? 'v' : ''), mt = (m.mats[key] ||= this.material(e.mat, m.gun && (e.mat === 'brick' || e.mat === 'globe') ? m.gun : u, e.vlit, name)), me = new THREE.Mesh(e.b, mt); me.matrixAutoUpdate = false; me.userData.mat = e.mat; me.userData.sag = e.sag;
       if (mt.transparent) me.renderOrder = e.mat === 'tulle' ? 3 : 1;
       if (e.part) this.part(m, e.part).inner.add(me); else m.group.add(me);
     }
@@ -151,7 +152,7 @@ export class Building {
     for (const m of this.inst) {
       const n = m.slot, u = m.u; if (u.uT2) u.uT2.value.setRGB(c.r / a.r, c.g / a.g, c.b / a.b);
       if (m.name === 'K') { u.uI0.value.set(this.room.bulb, this.room.fire, 0); u.uI1.value.set(0, 0, this.moon); } else if (m.name === 'N9') { u.uI0.value.set(this.flat.bulb, this.flat.sun, 0); u.uI1.value.set(0, 0, this.flat.moon || this.moon); }
-      else if (m.name === 'SON') { u.uI0.value.set(A(n), this.day, 0); u.uI1.value.set(0, 0, this.door9); }
+      else if (m.name === 'SON' || m.name === 'T4S') { u.uI0.value.set(A(n), this.day, 0); u.uI1.value.set(0, 0, this.door9); m.gun?.uI1.value.set(0, 0, this.moon); }
       else { u.uI0.value.set(A(n), B(n), A(n + 1)); u.uI1.value.set(B(n - 1), m.name === 'G' ? A(n) : m.name === 'B' ? Math.max(this.room.bulb, this.room.fire * 0.34) * this.spill * (n === -1 ? 1 : 0) : A(n - 1), this.moon); u.uNeon.value.w = this.neon[n] ?? 1; }
     }
   }

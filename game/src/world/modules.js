@@ -14,9 +14,9 @@ const PI = Math.PI, X = D.X;
 // B'de 4: kapıcı dairesinin açık kapısından taşan ışık
 // K: 0 ampul · 1 soba · 5 pencere        N9: 0 takılan ampul · 1 sabah güneşi · 5 pencere ışığı
 export const ORDER = ['B', 'G', 'T1', 'T2', 'T3', 'T4', 'R'];
-// SON: 0 lamba · 1 pencereden gündüz · 5 açık kapıdan taşan ışık (R'nin son sahnedeki hâli)
-export const ALL = [...ORDER, 'K', 'N9', 'SON'];
-export const SLOT = { ...D.FLOORS, K: -1, N9: 5, SON: 5 };
+// SON, T4S: 0 lamba · 1 pencereden gündüz · 5 açık kapıdan taşan ışık (R ile T4'ün son sahnedeki hâli; geometri aynı, ışık başka)
+export const ALL = [...ORDER, 'K', 'N9', 'SON', 'T4S'];
+export const SLOT = { ...D.FLOORS, K: -1, N9: 5, SON: 5, T4S: 4 };
 export const PAINT = { K: R.ROOM.paint };          // yağlı boya rengi; diğerleri nil yeşili
 
 const DOORS = { // kapı: numara, isimlik, biçim
@@ -35,8 +35,8 @@ const DECOR = {
     F.at(g, [D.X, 0, 0], -PI / 2, () => F.pinned(g, 'otomatik', 0.62, 1.52, 0.02, 1.1));
   },
   T2(g) {
-    F.mat(g, 'hasir', -0.88, 0.30, 0.64, 0.42, -0.05); F.at(g, [-X + 0.155, 0, 0.84], PI / 2, () => { F.shoeRack(g, 0, 0); const s = (n, x, y, o) => F.shoes(g, n, x, 0.12, { dy: y, ...o }); s('shoe_man', -0.14, 0.409, { a: 0.04 }); s('slipper', 0.15, 0.409, { b: -0.06 }); s('boot_kid', -0.16, 0.084, { gap: 0.10 }); s('boot_kid', 0.13, 0.084, { gap: 0.10, dye: [0.030, 0.055, 0.17] }); }, 1);
-    F.mat(g, 'mavi', 0.88, 0.30, 0.64, 0.42, 0.06); F.shoes(g, 'boot_kid', 0.44, 0.25, { ry: 0.3, a: 0.2, gap: 0.10, off: 0.05 }); F.sled(g, X - 0.02, 0.62, -PI / 2, -0.17); F.shoes(g, 'shoe_man', 0.90, 0.368, { ry: 0.05, dy: 0.012, b: 0.05 });
+    F.mat(g, 'hasir', -0.88, 0.30, 0.64, 0.42, -0.05); F.at(g, [-X + 0.155, 0, 0.84], PI / 2, () => { F.shoeRack(g, 0, 0); const s = (n, x, y, o) => F.shoes(g, n, x, 0.12, { dy: y, ...o }); s('shoe_man', -0.14, 0.409, { a: 0.04 }); s('slipper', 0.15, 0.409, { b: -0.06 }); s('boot_kid', -0.16, 0.059, { gap: 0.10 }); s('boot_kid', 0.13, 0.059, { gap: 0.10, dye: [0.030, 0.055, 0.17] }); }, 1);
+    F.mat(g, 'mavi', 0.88, 0.30, 0.64, 0.42, 0.06); F.shoes(g, 'boot_kid', 0.44, 0.25, { ry: 0.3, a: 0.2, gap: 0.10, off: 0.05 }); F.sled(g, X - 0.135, 0.62, -PI / 2, -0.12); F.shoes(g, 'shoe_man', 0.90, 0.368, { ry: 0.05, dy: 0.012, b: 0.05 });
   },
   T3(g) {
     F.at(g, [-0.88, 0, -0.037], 0, () => { g.part = 'L'; F.pinned(g, 'kiralik', 0.01, 1.21, -0.02, 1.05); g.part = ''; }); F.at(g, [-0.80, 0, 0.22], 0, () => { F.decal(g, 'gazete', 0, 0, { rz: 0.4, z: 0.002, mat: 'sign' }); F.decal(g, 'aidat', -0.25, -0.04, { rz: -0.7, z: 0.003, mat: 'sign' }); }, 1, -PI / 2);
@@ -49,7 +49,7 @@ const DECOR = {
 };
 
 export function build(name) {
-  const g = new Geo(name); let n = SLOT[name];
+  const g = new Geo(name); let n = SLOT[name]; if (name === 'T4S') name = 'T4';
   if (name === 'K') { R.room(g); return { geo: g, y: n * D.H }; }
   if (name === 'N9') { R.flat9(g); return { geo: g, y: n * D.H }; }
   const son = name === 'SON', top = name === 'R' || son, base = name === 'B', gnd = name === 'G';
@@ -77,7 +77,8 @@ export function lights(name) {
   const H = D.H;
   if (name === 'K') { const [a, b, c, d] = R.ROOM.win, s = R.ROOM.stove; return [sph(R.ROOM.lamp, 0, 0, 0.034), facing(s[0] - 0.06, 0.375, s[2] + 0.198, 0.12, 0.115, 1, 30), facing(a, c, R.ROOM.z1 - 0.22, b - a, d - c, 5, 1)]; }
   if (name === 'N9') { const A = R.FLAT, L = [sph(A.lamp, 0, 0, 0.034)]; for (const [c, w] of A.win) L.push(facing(c - w, A.wy[0], A.z1 - 0.19, 2 * w, A.wy[1] - A.wy[0], 5)); L.push(sph(SUN, 0, 1, 0.16, 2600)); return L; }
-  if (name === 'SON') return [sph(D.LAMP_A, 0, 0), winRect(-H, 1), facing(-0.92, 0.10, -1.45, 1.84, 2.30, 5, 5)];
+  const door9 = (dy) => facing(-0.92, 0.10 + dy, -1.45, 1.84, 2.30, 5, 5);
+  if (name === 'SON') return [sph(D.LAMP_A, 0, 0), winRect(-H, 1), door9(0)]; if (name === 'T4S') return [winRect(0, 1), winRect(-H, 1), door9(H)];
   const n = D.FLOORS[name], has = (k) => n + k >= -1 && n + k <= 5, win = (k) => n + k >= 0 && n + k <= 4, L = [];
   L.push(sph(D.LAMP_A, 0, 0)); if (name !== 'R') L.push(sph(D.LAMP_B, 0, 1)); if (has(1)) L.push(sph(D.LAMP_A, H, 2)); if (has(-1)) { L.push(sph(D.LAMP_B, -H, 3)); if (name !== 'G') L.push(sph(D.LAMP_A, -H, 4)); }
   for (const k of [0, -1, 1]) if (win(k)) L.push(winRect(k * H, 5));
@@ -91,12 +92,13 @@ export function fixtures(name) {
   if (name === 'K') { const [a, b, c, d] = R.ROOM.win, s = R.ROOM.stove; return { lp: [R.ROOM.lamp, [s[0], 0.43, s[2] + 0.22], far, far, far], win: [[(a + b) / 2, (b - a) / 2, (c + d) / 2, (d - c) / 2, R.ROOM.z1 - 0.23], [0, 0, 0, 0, 0]], neon: null }; }
   if (name === 'N9') { const A = R.FLAT, y = (A.wy[0] + A.wy[1]) / 2, h = (A.wy[1] - A.wy[0]) / 2; return { lp: [A.lamp, SUN, far, far, far], win: A.win.map(([c, k]) => [c, k, y, h, A.z1 - 0.19]), neon: null }; }
   if (name === 'SON') return { lp: [D.LAMP_A, far, far, far, far], win: [[0, 0.44, 1.03, 0.99, -0.34], [0, 0, 0, 0, 0]], neon: D.SWITCHES.R.p };
+  if (name === 'T4S') return { lp: [D.LAMP_A, far, far, far, far], win: [[0, w.x, cy, hh, zw], [0, 0.44, 1.03 + H, 0.99, -0.34]], neon: D.SWITCHES.T.p };
   const lamp4 = name === 'G' ? R.HALL.lamp : name === 'B' ? R.ROOM.lamp : up(D.LAMP_A, -H), win = [[0, w.x, cy, hh, zw], name === 'G' ? [0, 0.8, 1.46, 1.1, R.HALL.zf - 0.088] : [0, w.x, cy - H, hh, zw]]; if (name === 'B') win[0] = win[1] = [0, w.x, cy + H, hh, zw]; if (name === 'R') win[0] = win[1];
   return { lp: [D.LAMP_A, D.LAMP_B, up(D.LAMP_A, H), up(D.LAMP_B, -H), lamp4], win, neon: (D.SWITCHES[name] || D.SWITCHES.T).p };
 }
 // pişirmede gölge/yansıma için sahneye katılan komşular
 export function neighbours(name) {
-  if (name === 'K') return ['B']; if (name === 'N9') return ['R']; if (name === 'SON') return ['T4', 'N9'];
+  if (name === 'K') return ['B']; if (name === 'N9') return ['R']; if (name === 'SON') return ['T4', 'N9']; if (name === 'T4S') return ['T3', 'SON', 'N9'];
   const i = ORDER.indexOf(name); return [-2, -1, 1, 2].map((d) => ORDER[i + d]).filter(Boolean);
 }
 
@@ -112,6 +114,7 @@ export function probes(name) {
 
 // ---- engeller: [x0, z0, x1, z1] (modül uzayı) -------------------------------
 export function solids(name) {
+  if (name === 'T4S') name = 'T4';
   const d = D.DOOR, f = 0.02, wall = (x0, x1) => [x0, -0.25, x1, f], rx = D.G + 0.062;
   if (name === 'K') { const { x, z0, z1 } = R.ROOM, s = R.ROOM.stove; return [[-x - 1, z1 - 1, -x, z0], [x, z1 - 1, x + 1, z0], [-x, z1 - 1, x, z1], [-x, -3.97, -1.03, -1.93], [1.25, -3.18, x, -1.86], [0.92, -2.56, 1.22, -2.28], [s[0] - 0.22, s[2] - 0.6, s[0] + 0.22, s[2] + 0.22], [0.96, -4.25, 1.3, -3.72], [1.46, -1.36, x, -0.68], [0.86, -0.45, 1.42, z0]]; }
   if (name === 'N9') { const A = R.FLAT; return [[-A.hx - 1.7, A.z0, -0.5, A.hz0], [0.5, A.z0, A.hx + 1.7, A.hz1], [A.hx, A.hz1, A.hx + 1, A.hz0], [0.66, -1.28, 1.0, -0.62], [-A.x - 1, A.z1, -A.x, A.z0], [A.x, A.z1, A.x + 1, A.z0], [-A.x, A.z1 - 1, A.x, A.z1 + 0.05], [-A.x, -5.55, -1.66, -3.60], [-2.3, -6.9, -0.98, -5.45], [1.78, -6.95, 2.6, -6.05], [0.72, -6.0, 1.75, -4.98]]; }

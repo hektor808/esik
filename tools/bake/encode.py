@@ -1,5 +1,5 @@
 # out.bin -> assets/lm/<modül>.webp (gri, 3x2 kanal + 2 renk + AO = 3x3 karo) ve <modül>.json (köşe ışığı)
-import sys, json, base64, numpy as np
+import re, sys, json, base64, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 import oidn
@@ -44,6 +44,8 @@ for c in range(NC): vv[:,c]=np.round(enc(lum(L[c]))*255)
 def vfill(y,x,lim=300): # karanlık köşeler: dizide en yakın aydınlık köşenin rengi, uzaksa ortalama
     g=np.flatnonzero(y>=3e-4); q=np.arange(len(y)); j=np.clip(np.searchsorted(g,q),1,len(g)-1); n=np.where(q-g[j-1]<g[j]-q,g[j-1],g[j]); d=np.abs(n-q); o=x[n]; o[d>lim]=x[g].mean(); return np.where(y>=3e-4,x,o)
 T=sum(L[:5]); Yv=lum(T); Y=np.maximum(Yv,1e-5); vv[:,6]=np.round(vfill(Yv,np.clip(T[:,0]/Y*.5,0,1))*255); vv[:,7]=np.round(vfill(Yv,np.clip(T[:,2]/Y*.5,0,1))*255); vv[:,8]=np.round(np.clip(v[:,NC*3],0,1)*255)
-json.dump({'n':int(nvl),'size':int(S),'vl':base64.b64encode(vv[:,:9].tobytes()).decode()},open(f'{dst}/{name}.json','w'))
+try: IZ={'iz':int(open(re.sub(r'\.out$','.bin.iz',sys.argv[2])).read())} # geometrinin parmak izi (export.mjs)
+except OSError: IZ={}
+json.dump({'n':int(nvl),'size':int(S),**IZ,'vl':base64.b64encode(vv[:,:9].tobytes()).decode()},open(f'{dst}/{name}.json','w'))
 if VLONLY: print(name,nvl,'köşe'); sys.exit()
 print(name,'webp',os.path.getsize(f'{dst}/{name}.webp')//1024,'KB json',os.path.getsize(f'{dst}/{name}.json')//1024,'KB', 'maks',[round(float(lum(x).max()),2) for x in den],'ort',[round(float(lum(x)[ok].mean()),4) for x in den])

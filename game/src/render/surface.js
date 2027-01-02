@@ -34,9 +34,9 @@ const VERT = /* glsl */`
 in vec2 uv1; in vec4 color;
 #ifdef VLIT
 in vec3 aV0; in vec3 aV1; in vec3 aV2;
-out vec3 vE0; out vec3 vE1; out vec3 vC2;
+centroid out vec3 vE0; centroid out vec3 vE1; centroid out vec3 vC2;
 #endif
-out vec3 vP; out vec3 vN; out vec2 vUv; out vec2 vLm; out vec4 vCol; out vec3 vL;
+out vec3 vP; centroid out vec3 vN; out vec2 vUv; centroid out vec2 vLm; centroid out vec4 vCol; out vec3 vL;
 uniform float uLmSize;
 void main(){
   vec4 w = modelMatrix*vec4(position,1.); vP=w.xyz; vL=position; vN=normalize(mat3(modelMatrix)*normal);
@@ -48,9 +48,9 @@ void main(){
 }`;
 
 const FRAG = COMMON + /* glsl */`
-in vec3 vP; in vec3 vN; in vec2 vUv; in vec2 vLm; in vec4 vCol; in vec3 vL;
+in vec3 vP; centroid in vec3 vN; in vec2 vUv; centroid in vec2 vLm; centroid in vec4 vCol; in vec3 vL; // centroid: kenar pikselinde değer üçgenin dışına taşmaz; taşınca ışık haritasının komşu parçasından okuyup parlak nokta bırakıyordu
 #ifdef VLIT
-in vec3 vE0; in vec3 vE1; in vec3 vC2;
+centroid in vec3 vE0; centroid in vec3 vE1; centroid in vec3 vC2;
 #endif
 layout(location=0) out vec4 oCol;
 uniform sampler2D tLM0,tLM1,tLM2,tMap,tNrm,tMap2,tNrm2,tGrunge;
