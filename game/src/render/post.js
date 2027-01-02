@@ -47,13 +47,24 @@ export class Post {
     this.down = mk(DOWN, { t: v(null), px: v(new THREE.Vector2()), first: v(0) });
     this.up = mk(UP, { t: v(null), t2: v(null), px: v(new THREE.Vector2()), k: v(1) });
     this.fin = mk(FINAL, { tS: v(null), tB: v(null), tH: v(null), res: v(new THREE.Vector2()), uExp: v(1), uTime: v(0), uBloom: v(0.10), uHal: v(0.05), uGrain: v(1), uVig: v(0.62), uCA: v(0.010), uSat: v(1.22), uLift: v(0.006), uGamma: v(1), uFade: v(0), uFadeCol: v(new THREE.Color(0, 0, 0)), uCold: v(0), uBlink: v(0), uPeep: v(0), uCover: v(0), uWhite: v(0) });
-    this.samples = 4; this.N = 6;
+    this.samples = 4; this.N = 6; this.max = this.probe();
+  }
+  // Ekran kartı yarım duyarlıklı hedefe çizebiliyor mu, kenar yumuşatma için kaç örnek veriyor? Sormak yetmez, küçük bir hedef kurup bakılır. -1: çizemiyor
+  probe() {
+    const gl = this.r.getContext(); gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float');
+    const ok = (n) => {
+      for (let i = 0; i < 8 && gl.getError(); i++); const f = gl.createFramebuffer(), b = gl.createRenderbuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.bindRenderbuffer(gl.RENDERBUFFER, b);
+      if (n) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA16F, 16, 16); else gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA16F, 16, 16);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, b); const r = !gl.getError() && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null); gl.deleteFramebuffer(f); gl.deleteRenderbuffer(b); return r;
+    };
+    return ok(0) ? [4, 2, 0].find((n) => !n || ok(n)) : -1;
   }
   size(w, h) {
     if (this.w === w && this.h === h && this.s0 === this.samples) return; this.w = w; this.h = h; this.s0 = this.samples;
     this.main?.dispose(); this.d?.forEach((t) => t.dispose()); this.u?.forEach((t) => t.dispose());
     const o = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false };
-    this.main = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples: this.samples });
+    this.main = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples: Math.min(this.samples, Math.max(0, this.max)) });
     this.d = []; this.u = []; let a = w, b = h;
     for (let i = 0; i < this.N; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.d.push(new THREE.WebGLRenderTarget(a, b, o)); this.u.push(new THREE.WebGLRenderTarget(a, b, o)); }
   }

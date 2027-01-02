@@ -1,5 +1,5 @@
 //# -a ses denetimi: tarayıcının çözdüğü her dosyada gecikme, çıt, kırpma, kayma; döngülerde ek yeri
-const A=g.audio; for(let i=0;i<60&&!(A.buf.day&&A.buf.crowd&&A.buf.esik&&A.buf.v_w4);i++) await new Promise(r=>setTimeout(r,500));
+const A=g.audio, uzun=['theme','climb','dawn','esik','day','crowd']; A.held=uzun; for(const n of uzun) A.need(n); for(let i=0;i<60&&!(uzun.every(n=>A.buf[n])&&A.buf.v_w4);i++) await new Promise(r=>setTimeout(r,500));
 const B=await import('./src/audio/bank.js'); const ms=v=>(v*1000).toFixed(0), db=v=>(20*Math.log10(v+1e-9)).toFixed(0), say={};
 const uyar=(n,t)=>{ (say[n]||=[]).push(t); }; const names=Object.keys(A.buf).sort(); let gec=[];
 for(const n of names){ const b=A.buf[n], x=b.getChannelData(0), N=x.length, sr=b.sampleRate; let pk=0,dc=0,cl=0; for(let i=0;i<N;i++){ const a=Math.abs(x[i]); if(a>pk) pk=a; dc+=x[i]; if(a>=.9995) cl++; } dc/=N;

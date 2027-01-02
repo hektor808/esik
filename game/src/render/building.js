@@ -17,7 +17,7 @@ export async function asset(path, kind) {
   if (em) { const b = Uint8Array.from(atob(em), (c) => c.charCodeAt(0)); return kind === 'json' ? JSON.parse(new TextDecoder().decode(b)) : kind === 'blob' ? new Blob([b]) : b.buffer; }
   for (let i = 0; ; i++) { try { const r = await fetch(BASE + path); if (!r.ok) throw new Error(path + ' ' + r.status); return await (kind === 'json' ? r.json() : kind === 'blob' ? r.blob() : r.arrayBuffer()); } catch (e) { if (i >= 2) throw e; await new Promise((k) => setTimeout(k, 400 * (i + 1))); } }
 }
-export const bitmap = async (path) => createImageBitmap(await asset(path, 'blob'), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+export const bitmap = async (path) => { const b = await asset(path, 'blob'); try { return await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch { return createImageBitmap(b); } }; // seçenekleri tanımayan eski Safari
 
 export const TEX = { color: ['terrazzo_c', 'paint_c', 'plaster_c', 'wood_c', 'parquet_c', 'roller_c', 'weave_c', 'knit_c', 'signs', 'rugs', 'tulle'], data: ['terrazzo_n', 'paint_n', 'plaster_n', 'wood_n', 'parquet_n', 'weave_n', 'knit_n', 'grunge', 'sky'] };
 const SKIP = new Set(['decal', 'sign', 'dial', 'glow', 'globe', 'neon', 'frost', 'sky', 'tulle', 'void', 'brick']); // elde ampul gölgesine girmeyenler
