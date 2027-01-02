@@ -330,6 +330,6 @@ export class Story {
   hideSlip() { /* kapı önündeki terlikler B modülünde sabit; rahatsız etmez */ }
   async credits(good) {
     const g = this.g, ui = g.ui, R = ui.el('roll'); g.in.enabled = true; g.noPick = true; const page = async (h, s = 4.4) => { R.innerHTML = h; void R.offsetWidth; R.classList.add('on'); let sk = false; await this.until((dt, k) => { if (k > 0.8 && g.in.useEdge) sk = true; return sk; }, s); R.classList.remove('on'); await this.wait(sk ? 0.6 : 1.3); }; ui.on('credits', true);
-    await page('<small>EŞİK</small>kırkıncı gece'); await page('<small>Merdiven, ışık, ses, söz</small>Hepsi bu oyun için sıfırdan yapıldı.<br>Görüntü Three.js ile çiziliyor.', 4.6); await page('<small>Sesler</small>Piper, Fahrettin ve Fettah (CC0)<small style="margin-top:1em">Yazı karakterleri</small>Jost, Spectral (OFL)', 4.6); if (!good) await page('Başka bir son daha var.', 3.6); await page('<b>Bu gece, yan dairenin zilini çalın.</b>', 6); g.S.ch = good ? 1 : 5; g.saveAll(); ui.on('credits', false); g.title();
+    await page('<small>EŞİK</small>kırkıncı gece'); await page('<small>Merdiven, ışık, ses, söz</small>Hepsi bu oyun için sıfırdan yapıldı.<br>Görüntü Three.js ile çiziliyor.', 4.6); await page('<small>Sesler</small>Piper, Fahrettin ve Fettah (CC0)<small style="margin-top:1em">Yazı karakterleri</small>Jost, Spectral (OFL)', 4.6); if (!good) await page('Başka bir son daha var.', 3.6); await page('<b>Bu gece, yan&nbsp;dairenin zilini&nbsp;çalın.</b>', 6); g.S.ch = good ? 1 : 5; g.saveAll(); ui.on('credits', false); g.title();
   }
 }
