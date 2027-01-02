@@ -3,8 +3,10 @@ export class Input {
   constructor(el) {
     this.el = el; this.keys = new Set(); this.edge = new Set(); this.dx = this.dy = 0; this.use = false; this.useEdge = false; this.locked = false; this.enabled = false; this.sens = 1; this.invert = false; this.vib = true;
     this.isTouch = matchMedia('(pointer: coarse)').matches; this.stick = null; this.lookT = null; this.mx = this.my = 0; this.pad = { x: 0, y: 0, lx: 0, ly: 0, use: false, run: false }; this.mouseUse = this.keyUse = this.touchUse = false; this.on = {};
+    // tuşların klavyedeki gerçek harfi: F klavyede W A S D yerinde G U İ E durur. Düzen sorulamıyorsa ilk basışta öğrenilir
+    this.names = { KeyW: 'W', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyE: 'E' }; const learn = (c, v) => { if (this.names[c] && v?.length === 1 && v.trim()) this.names[c] = v.toLocaleUpperCase('tr'); }; try { navigator.keyboard?.getLayoutMap?.().then((m) => { for (const c in this.names) learn(c, m.get(c)); }).catch(() => {}); } catch { /* izin yok */ }
     const k = (e, d) => {
-      if (e.repeat) { if (this.enabled) e.preventDefault(); return; } const c = e.code; if (d) { this.keys.add(c); this.edge.add(c); } else this.keys.delete(c);
+      if (e.repeat) { if (this.enabled) e.preventDefault(); return; } const c = e.code; if (d && !e.ctrlKey && !e.altKey && !e.metaKey) learn(c, e.key); if (d) { this.keys.add(c); this.edge.add(c); } else this.keys.delete(c);
       if (c === 'KeyE' || c === 'Enter' || c === 'KeyF') this.keyUse = d; if (this.enabled && /^(Arrow|Space|Tab)/.test(c)) e.preventDefault(); if (d) { this.last = 'key'; this.on.key?.(c); }
     };
     addEventListener('keydown', (e) => k(e, true)); addEventListener('keyup', (e) => k(e, false)); addEventListener('blur', () => { this.keys.clear(); this.keyUse = this.mouseUse = this.touchUse = false; this.on.blur?.(); });
