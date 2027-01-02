@@ -100,7 +100,7 @@ class Game {
 
   // ---- kare
   frame(now) {
-    requestAnimationFrame((t) => this.frame(t)); if (this.manual || this.lost) return; const raw = (now - this.last) / 1000; this.last = now; if (document.hidden) return; const dt = Math.min(0.05, Math.max(0.001, raw)); this.perf(raw); this.step(dt); this.draw();
+    requestAnimationFrame((t) => this.frame(t)); if (this.manual || this.lost) return; const raw = (now - this.last) / 1000; this.last = now; if (document.hidden) return; const dt = Math.min(0.05, Math.max(0.001, raw)); this.fr = (this.fr || 0) + raw; this.fn = (this.fn || 0) + 1; if (this.fr > 0.8) { this.ui.stat(this.post.w, this.post.h, this.fn / this.fr); this.fr = this.fn = 0; } this.perf(raw); this.step(dt); this.draw();
   }
   perf(dt) { // kare süresine göre çözünürlük (engine/olcek.js)
     if (this.S.quality !== 'auto' || this.fixedScale || this.state === 'pause') return; const s = this.scaler.push(dt); if (s !== null) this.rescale(s);

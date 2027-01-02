@@ -31,7 +31,8 @@ Hiçbiri zorunlu değildir, hepsi bir şey söyler.
 Ayarlar:
 
 * **Parlaklık** çubuğunun altında üç çift ayakkabı vardır: soldaki görünmeli, sağdaki kaybolmalı.
-* **Görüntü** ağır gelirse Düşük'e alın. Otomatik, açılışta ekran kartını tartar, kare hızına göre çözünürlüğü kendi ayarlar.
+* **Görüntü** ağır gelirse Düşük'e alın. Otomatik, açılışta ekran kartını tartar, kare hızına göre
+  çözünürlüğü kendi ayarlar. Seçeneğin altında o anki çözünürlük ve kare hızı yazar.
 * **Yakalanma** kapatılırsa merdivendeki karşılaşma sizi başa döndürmez: yolunda durursanız bekler, sonra kenara itip geçer.
 * **Ses betimleme** konuşma dışındaki sesleri de yazar ve yönünü söyler: *topuk sesi, solda*.
 * **Alt yazı** boyu, **baş sallanması**, **titreşim** (telefon ve oyun kolu) ve **ters dikey bakış** ayrı ayrı seçilir.
