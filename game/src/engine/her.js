@@ -40,7 +40,7 @@ export class Her {
       const wall = Math.abs(P.x) > 1.06 || P.z > 4.9 || P.z < 0.42; if (h < 0.5) this.caught(); else if (h < 1.05) { if (P.speed > 0.4) { this.grace += dt; if (this.grace > 0.28) this.caught(); } else if (wall && !this.passed && this.linger <= 0 && h < 0.86) this.linger = 1.7; } else this.grace = Math.max(0, this.grace - dt * 2); if (this.passed && h > 1.6) this.passed = false;
     }
     // ayakkabılar
-    for (const [i, it] of [[0, L.shoeL], [1, L.shoeR]]) { const f = this.feet[i], g = it.g; g.visible = this.visible; const c = Math.cos(f.yaw), s = Math.sin(f.yaw); g.position.set(f.x + s * 0.12, f.y, f.z + c * 0.12); g.rotation.set(-f.up, f.yaw, 0, 'YXZ'); g.rotation.order = 'YXZ'; }
+    for (const [i, it] of [[0, L.shoeL], [1, L.shoeR]]) { const f = this.feet[i], g = it.g; g.visible = this.visible; const c = Math.cos(f.yaw), s = Math.sin(f.yaw); g.position.set(f.x + s * 0.12, f.y, f.z + c * 0.12); g.rotation.set(-f.up, f.yaw, 0, 'YXZ'); g.rotation.order = 'YXZ'; it.base(Math.max(0, 1 - f.up / 0.05)); }
     // gölge gövdesi
     const want = this.body && this.visible ? 1 : 0; this.alpha += (want - this.alpha) * (1 - Math.exp(-dt * 8)); this.cast.visible = this.alpha > 0.02; const yaw = Math.atan2(Math.sin(this.feet[0].yaw) + Math.sin(this.feet[1].yaw), Math.cos(this.feet[0].yaw) + Math.cos(this.feet[1].yaw)); this.yaw = yaw; this.cast.position.set(p.x, this.cy, p.z); this.cast.rotation.y = yaw; this.cast.scale.set(this.dir > 0 ? -1 : 1, 1, 1); this.center.set(p.x, this.cy + 0.80, p.z);
   }

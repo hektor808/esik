@@ -22,7 +22,7 @@ export class Story {
   wait(s) { return this.until(null, s); }
   async p(pr) { const tok = this.tok, v = await pr; if (tok !== this.tok) throw STOP; return v; }
   go(f) { const r = f.call(this); r?.catch?.((e) => { if (e !== STOP) console.error(e); }); return r; }
-  stop() { this.tok++; const q = this.q; this.q = []; for (const e of q) e.rej(STOP); this.tasks.length = 0; }
+  stop() { document.body.classList.remove('oku'); this.tok++; const q = this.q; this.q = []; for (const e of q) e.rej(STOP); this.tasks.length = 0; }
   start(ch, intro = false, sub = '') { const g = this.g; this.stop(); this.ch = ch; g.ui.clearSubs(); g.ui.card(null); g.fx.fade = g.fx.fadeT = 1; g.noPick = false; g.in.enabled = true; g.resetScene(); g.audio.reset(); g.world.normal(); this.common(); this.go(() => this['ch' + ch]({ intro, sub })); }
   update(dt) {
     for (const r of [...this.raws]) if ((r.t -= dt) <= 0) { this.raws.splice(this.raws.indexOf(r), 1); r.res(); }
@@ -69,10 +69,10 @@ export class Story {
   }
   // yakından bak: baş kâğıda yaklaşır, yürümeye davranınca geri çekilir. Otomatik o sırada sönerse karanlıkta kalınır
   async look(o) {
-    const g = this.g, P = g.player, i = g.in, y0 = o.s * D.H, [x, y, z] = o.p, a = { x: P.x, z: P.z, h: P.h, yaw: P.yaw, pitch: P.pitch }, f = o.stay ? 50 : 46, tn = Math.tan(g.fovOf(f) * Math.PI / 360); P.canMove = P.canLook = false; P.stand = 1; g.noPick = true; this.reading = true; let to;
-    if (o.stay) to = P.lookAt(x, y0 + y, z); else { const d = Math.max(0.19, o.w[1] * 1.12 / 2 / tn, o.w[0] * 1.14 / 2 / tn / g.cam.aspect), flat = o.n[1] > 0.5, back = flat ? d * 0.30 : 0, up = flat ? Math.sqrt(d * d - back * back) : 0, ex = x + o.n[0] * d + (flat ? Math.sin(o.yaw) * back : 0), ez = z + o.n[2] * d + (flat ? Math.cos(o.yaw) * back : 0), ey = y0 + y + up; to = { x: ex, z: ez, h: ey - P.y, yaw: flat ? o.yaw : Math.atan2(o.n[0], o.n[2]), pitch: flat ? -Math.atan2(up, back) : 0 }; }
+    const g = this.g, P = g.player, i = g.in, y0 = o.s * D.H, [x, y, z] = o.p, a = { x: P.x, z: P.z, h: P.h, yaw: P.yaw, pitch: P.pitch }, f = o.stay ? 50 : 46, tn = Math.tan(g.fovOf(f) * Math.PI / 360); P.canMove = P.canLook = false; P.stand = 1; g.noPick = true; this.reading = true; document.body.classList.add('oku'); let to;
+    if (o.stay) to = P.lookAt(x, y0 + y, z); else { const d = Math.max(0.19, o.w[1] * 1.22 / 2 / tn, o.w[0] * 1.14 / 2 / tn / g.cam.aspect), flat = o.n[1] > 0.5, back = flat ? d * 0.30 : 0, up = flat ? Math.sqrt(d * d - back * back) : 0, ex = x + o.n[0] * d + (flat ? Math.sin(o.yaw) * back : 0), ez = z + o.n[2] * d + (flat ? Math.cos(o.yaw) * back : 0), ey = y0 + y + up; to = { x: ex, z: ez, h: ey - P.y, yaw: flat ? o.yaw : Math.atan2(o.n[0], o.n[2]), pitch: flat ? -Math.atan2(up, back) : 0 }; }
     this.g.audio.play('cloth', { gain: 0.35 }); this.go(() => this.zoom(f, 0.8)); await this.p(P.to(to, 0.8)); const id = o.p.join() + this.ch; if (!this.told.has(id)) { this.told.add(id); const T = o.t(this.ch); if (T.length) this.think(...T); }
-    await this.until((dt, k) => k > 0.35 && (i.useEdge || Math.hypot(i.mx, i.my) > 0.3), 20); this.go(() => this.zoom(72, 0.6)); await this.p(P.to(o.stay ? { yaw: a.yaw, pitch: a.pitch } : a, 0.6)); P.stand = 0; P.canMove = P.canLook = true; g.noPick = false; this.reading = false;
+    await this.until((dt, k) => k > 0.35 && (i.useEdge || Math.hypot(i.mx, i.my) > 0.3), 20); this.go(() => this.zoom(72, 0.6)); await this.p(P.to(o.stay ? { yaw: a.yaw, pitch: a.pitch } : a, 0.6)); P.stand = 0; P.canMove = P.canLook = true; g.noPick = false; this.reading = false; document.body.classList.remove('oku');
   }
   // apartman saatle birlikte uykuya dalar: 21.10'da her kapının ardında biri var, 22.45'te bir televizyon, gece yarısından sonra kimse
   life(ch) {

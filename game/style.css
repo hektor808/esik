@@ -38,6 +38,7 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--neon);outline-o
 #prompt #ring{stroke:var(--neon);stroke-width:3.4;stroke-dasharray:125.7;stroke-dashoffset:125.7}
 #prompt b{font-weight:500;font-size:15px}
 #subs{position:absolute;left:50%;bottom:max(9%,54px);transform:translateX(-50%);width:min(86vw,46ch);text-align:center;font-family:Spectral,Georgia,serif;font-size:calc(clamp(19px,calc(var(--u)*1.9),30px)*var(--sub,1));line-height:1.42;text-wrap:balance}
+body.oku #subs{bottom:max(2.2%,10px)}
 #subs div{position:relative;opacity:0;transition:opacity .45s;text-shadow:0 1px 2px #000,0 0 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.9)}
 #subs div::before{content:"";position:absolute;z-index:-1;inset:-34px -70px;background:radial-gradient(closest-side,rgba(0,0,0,.50),rgba(0,0,0,.34) 45%,rgba(0,0,0,0));pointer-events:none}
 #subs div.on{opacity:1}#subs .think{font-style:italic;color:#f1e5cd}#subs .voice{color:#dccbaa}

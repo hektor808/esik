@@ -30,21 +30,21 @@ function doorPlates(g, cx, bx, no, ad) { F.at(g, [0, 0, 0], 0, () => { if (no) F
 
 const DECOR = {
   T1(g) {
-    F.mat(g, 'cizgi', -0.88, 0.30, 0.64, 0.42, 0.04); F.shoes(g, 'shoe_man', -0.45, 0.27, { ry: 0.12, a: 0.05 }); F.umbrella(g, -1.44, 0.11, 0.10);
-    F.mat(g, 'hos', 0.88, 0.29, 0.64, 0.42, -0.02); F.oilTin(g, 1.38, 0.18, -0.15); F.geranium(g, 1.38, 0.18, 0.20, 3); F.shoes(g, 'slipper', 0.42, 0.24, { ry: -0.1, b: -0.12, off: 0.03 });
+    F.mat(g, 'cizgi', -0.88, 0.30, 0.64, 0.42, 0.04); F.shoes(g, 'shoe_man', -0.42, 0.370, { ry: 0.12, a: 0.05 }); F.umbrella(g, -1.44, 0.11, 0.10);
+    F.mat(g, 'hos', 0.88, 0.29, 0.64, 0.42, -0.02); F.oilTin(g, 1.38, 0.18, -0.15); F.geranium(g, 1.38, 0.18, 0.20, 3); F.shoes(g, 'slipper', 0.42, 0.345, { ry: -0.1, b: -0.12, off: 0.03 });
     F.at(g, [D.X, 0, 0], -PI / 2, () => F.pinned(g, 'otomatik', 0.62, 1.52, 0.02, 1.1));
   },
   T2(g) {
     F.mat(g, 'hasir', -0.88, 0.30, 0.64, 0.42, -0.05); F.at(g, [-X + 0.155, 0, 0.84], PI / 2, () => { F.shoeRack(g, 0, 0); const s = (n, x, y, o) => F.shoes(g, n, x, 0.12, { dy: y, ...o }); s('shoe_man', -0.14, 0.409, { a: 0.04 }); s('slipper', 0.15, 0.409, { b: -0.06 }); s('boot_kid', -0.16, 0.084, { gap: 0.10 }); s('boot_kid', 0.13, 0.084, { gap: 0.10, dye: [0.030, 0.055, 0.17] }); }, 1);
-    F.mat(g, 'mavi', 0.88, 0.30, 0.64, 0.42, 0.06); F.shoes(g, 'boot_kid', 0.44, 0.25, { ry: 0.3, a: 0.2, gap: 0.10, off: 0.05 }); F.sled(g, X - 0.02, 0.62, -PI / 2, -0.17); F.shoes(g, 'shoe_man', 0.90, 0.33, { ry: 0.05, dy: 0.012, b: 0.05 });
+    F.mat(g, 'mavi', 0.88, 0.30, 0.64, 0.42, 0.06); F.shoes(g, 'boot_kid', 0.44, 0.25, { ry: 0.3, a: 0.2, gap: 0.10, off: 0.05 }); F.sled(g, X - 0.02, 0.62, -PI / 2, -0.17); F.shoes(g, 'shoe_man', 0.90, 0.368, { ry: 0.05, dy: 0.012, b: 0.05 });
   },
   T3(g) {
     F.at(g, [-0.88, 0, -0.037], 0, () => { g.part = 'L'; F.pinned(g, 'kiralik', 0.01, 1.21, -0.02, 1.05); g.part = ''; }); F.at(g, [-0.80, 0, 0.22], 0, () => { F.decal(g, 'gazete', 0, 0, { rz: 0.4, z: 0.002, mat: 'sign' }); F.decal(g, 'aidat', -0.25, -0.04, { rz: -0.7, z: 0.003, mat: 'sign' }); }, 1, -PI / 2);
-    F.mat(g, 'hasir', 0.88, 0.30, 0.64, 0.42, 0); F.shoes(g, 'shoe_man', 0.88, 0.36, { dy: 0.012, gap: 0.105 }); F.shoes(g, 'slipper', 1.33, 0.26, { gap: 0.105 });
+    F.mat(g, 'hasir', 0.88, 0.30, 0.64, 0.42, 0); F.shoes(g, 'shoe_man', 0.88, 0.36, { dy: 0.012, gap: 0.105 }); F.shoes(g, 'slipper', 1.345, 0.345, { gap: 0.105, a: -0.05, off: 0.012 });
   },
   T4(g) {
-    F.mat(g, 'kaucuk', -0.88, 0.30, 0.62, 0.42, 0.03); F.gasCylinder(g, -1.37, 0.20); F.bucket(g, -1.37, 0.60, { seed: 7 }); F.shoes(g, 'shoe_rubber', -0.44, 0.27, { ry: 0.3, a: 0.3, off: 0.04 });
-    F.mat(g, 'cizgi', 0.88, 0.30, 0.64, 0.42, 0.0); F.pot(g, 1.30, 0.34, 0.16, 0.26, [0.10, 0.17, 0.15, 1.4]); F.rubberPlant(g, 1.30, 0.34, 1.62, 5, 17, 1.25); F.shoes(g, 'slipper', 0.45, 0.25, { ry: -0.2, a: -0.1 });
+    F.mat(g, 'kaucuk', -0.88, 0.30, 0.62, 0.42, 0.03); F.gasCylinder(g, -1.37, 0.20); F.bucket(g, -1.37, 0.60, { seed: 7 }); F.shoes(g, 'shoe_rubber', -0.43, 0.370, { ry: 0.3, a: 0.3, off: 0.04 });
+    F.mat(g, 'cizgi', 0.88, 0.30, 0.64, 0.42, 0.0); F.pot(g, 1.30, 0.34, 0.16, 0.26, [0.10, 0.17, 0.15, 1.4]); F.rubberPlant(g, 1.30, 0.34, 1.62, 5, 17, 1.25); F.shoes(g, 'slipper', 0.45, 0.360, { ry: -0.2, a: -0.1 });
   },
 };
 

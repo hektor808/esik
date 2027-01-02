@@ -66,6 +66,7 @@ node tools/test/oynat.mjs a full
 | `maymun` | Dalgın oyuncu: hedeften sapar, olmadık yerde olmadık şeye basar. Takılma, duvardan geçme, kilitlenme arar |
 | `sayi` | Bütün katlarda yüzlerce bakışta bozuk piksel arar |
 | `ui` | Menüler, ayarlar, alt yazılar |
+| `bakis` | Yakından bakılan her şeyin kadrajı ve sözü |
 | `c1` … `c5`, `flat`, `good`, `bad`, `cuma` | Bölüm bölüm ekran görüntüsü (`tools/test/cikti/`) |
 
 Gerçek fare, klavye ve dokunma olaylarıyla deneme: `node tools/test/girdi.cjs` ve `node tools/test/girdi.cjs mob`.
@@ -81,6 +82,7 @@ Gerçek fare, klavye ve dokunma olaylarıyla deneme: `node tools/test/girdi.cjs`
 | `TASARIM.md` | Hikâye ve tasarım notları. **Oyunu bitirmeden okumayın.** |
 
 Geometriyi değiştirirseniz o modülün ışığını `tools/bake/bake.sh` ile yeniden pişirmeniz gerekir.
+`node tools/test/pismis.mjs` hangi modülün pişmiş ışığı geometriyle uyuşmuyor, söyler.
 
 ## Lisanslar
 
