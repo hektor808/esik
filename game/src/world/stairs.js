@@ -15,7 +15,7 @@ function slopedWall(g, side, base, y0 = 0, y1 = CEIL, zs = [0, ZA, ZB, ZD], top 
   const ch = g.chart(zs[zs.length - 1] - zs[0], hmax - y0);
   for (let i = 0; i < zs.length - 1; i++) {
     const a = zs[i], b = zs[i + 1];
-    const q = [[a, y0], [b, y0], [b, hgt(b) - base(b)], [a, hgt(a) - base(a)]].map(([z, r]) => ({ z, r, y: base(z) + r }));
+    const q = [[a, y0], [b, y0], [b, hgt(b) - base(b) + BIN], [a, hgt(a) - base(a) + BIN]].map(([z, r]) => ({ z, r, y: base(z) + r }));
     if (side < 0) q.reverse();
     const pts = q.map(({ z, r, y }) => { return { p: [x, y, z], n, u: z, v: y, a: z - zs[0], b: r - y0, r }; });
     const id = pts.map((p) => { g.gloss = p.r + hoff; return g.vert(p.p, p.n, p.u, p.v, ch, p.a, p.b); });
@@ -23,12 +23,13 @@ function slopedWall(g, side, base, y0 = 0, y1 = CEIL, zs = [0, ZA, ZB, ZD], top 
   }
   g.gloss = 1;
 }
-// Düz duvar parçaları (boşluklu). Yükseklik = y - y0.
+// Düz duvar parçaları (boşluklu). Yükseklik = y - y0. Dış kenarlar 1 mm komşu yüzeyin arkasına uzanır: köşelerden iğne deliği görünmesin.
+export const BIN = 0.001, tas = (v, e) => (v <= 1e-9 ? -BIN : v >= e - 1e-9 ? e + BIN : v);
 export function flatWall(g, O, U, V, w, h, rects, { mat = 'wall', paint = true, hoff = 0 } = {}) {
   const ch = g.chart(w, h), n = norm(cross(U, V));
   for (const [x0, y0, x1, y1] of rects) {
     const id = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([a, b]) => {
-      const p = add(O, add(mul(U, a), mul(V, b)));
+      const p = add(O, add(mul(U, tas(a, w)), mul(V, tas(b, h))));
       g.gloss = paint ? b + hoff : 9;
       return g.vert(p, n, p[0] + p[2] + 3.1, p[1], ch, a, b);
     });
@@ -36,33 +37,25 @@ export function flatWall(g, O, U, V, w, h, rects, { mat = 'wall', paint = true, 
   }
   g.gloss = 1;
 }
-// Ortasında boşluklar olan dikdörtgeni parçalara ayırır. holes: [x0,y0,x1,y1]
+// Ortasında boşluklar olan dikdörtgeni ızgaraya ayırır. holes: [x0,y0,x1,y1]. Komşu parçalar köşelerini paylaşır: kenar ortasına köşe düşünce aradan kılcal çizgi açılıyordu
 export function holed(w, h, holes) {
-  const xs = [...new Set([0, w, ...holes.flatMap((q) => [q[0], q[2]])])].sort((a, b) => a - b);
-  const out = [];
-  for (let i = 0; i < xs.length - 1; i++) {
-    const a = xs[i], b = xs[i + 1], m = (a + b) / 2;
-    const ys = [[0, h]];
-    for (const q of holes) if (m > q[0] && m < q[2]) {
-      const n = []; for (const [s, e] of ys) { if (q[3] <= s || q[1] >= e) n.push([s, e]); else { if (q[1] > s) n.push([s, q[1]]); if (q[3] < e) n.push([q[3], e]); } }
-      ys.length = 0; ys.push(...n);
-    }
-    for (const [s, e] of ys) out.push([a, s, b, e]);
-  }
+  const cut = (k, e) => [...new Set([0, e, ...holes.flatMap((q) => [q[k], q[k + 2]])])].sort((a, b) => a - b), xs = cut(0, w), ys = cut(1, h), out = [];
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) { const x = (xs[i] + xs[i + 1]) / 2, y = (ys[j] + ys[j + 1]) / 2; if (!holes.some((q) => x > q[0] && x < q[2] && y > q[1] && y < q[3])) out.push([xs[i], ys[j], xs[i + 1], ys[j + 1]]); }
   return out;
 }
 
 // --- basamaklar ------------------------------------------------------------
+const OVER = 0.018; // basamağın merdiven boşluğuna taşan payı
 const nose = [ // basamak plağının burnu: [ileri, yukarı] (riser düzlemine ve üst yüzeye göre)
   [0, -RISE], [0, -0.042], [0.020, -0.042], [0.0275, -0.036], [0.030, -0.027], [0.030, -0.014], [0.0265, -0.005], [0.018, 0],
 ];
 function flight(g, dir) {
   // dir +1: x>0, z artarak çıkar (kat n -> ara sahanlık). dir -1: x<0, z azalarak çıkar.
-  const up = dir > 0, zs = up ? Z0 : Z1, yb = up ? 0 : HH, x0 = up ? G - 0.018 : -X, w = X - G + 0.018;
+  const up = dir > 0, zs = up ? Z0 : Z1, yb = up ? 0 : HH, x0 = up ? G - OVER : -X, w = X - G + OVER;
   const A = up ? EZ : nZ, L = up ? [w, 0, 0] : [-w, 0, 0], O0 = up ? [x0, 0, 0] : [x0 + w, 0, 0];
   for (let i = 0; i < STEPS; i++) {
     const z = zs + dir * i * TREAD, y = yb + (i + 1) * RISE;
-    const prof = [...nose.map(([f, u]) => [-f, u]), [TREAD, 0]];
+    const prof = [...nose.map(([f, u]) => [-f, u]), [TREAD + BIN, 0]];
     const v = 0.93 + 0.07 * Math.sin(i * 7.3 + dir * 2.1);
     g.color(v, v, v, 1);
     g.extrude('step', [O0[0], y, z], A, EY, L, prof, { smooth: 60, uo: i * 0.37 + (up ? 0 : 5), vo: i * 0.61, chart: undefined });
@@ -78,7 +71,7 @@ function flight(g, dir) {
   const sof = (z) => (up ? -SLAB + SLOPE * (z - ZA) : HH - SLAB + SLOPE * (ZB - z));
   for (let i = 0; i < STEPS - 1; i++) {
     const za = zs + dir * i * TREAD, zb = za + dir * TREAD, yt = yb + (i + 1) * RISE;
-    const q = [[za, sof(za)], [zb, sof(zb)], [zb, yt], [za, yt]];
+    const q = [[za, sof(za) - BIN], [zb, sof(zb) - BIN], [zb, yt], [za, yt]];
     const pts = q.map(([z, y]) => ({ p: [xs, y, z], n, u: z, v: y, a: Math.abs(z - zs), b: y - sof(z) }));
     const id = pts.map((p) => g.vert(p.p, p.n, p.u, p.v, ch, p.a, p.b));
     // up: n=-x, z sağa artarken bakan için ters
@@ -100,7 +93,7 @@ function flight(g, dir) {
   for (let i = 0; i < STEPS; i++) {
     const z = zs + dir * i * TREAD, y = yb + (i + 1) * RISE, last = i === STEPS - 1;
     g.box('skirt', [xw, y - RISE / 2 + 0.07, z - dir * 0.036], [0.013, RISE + 0.0, 0.072 - 0.0], { skip: up ? '+x -y' : '-x -y', q: 0.7 });
-    if (!last) g.box('skirt', [xw, y + 0.035, z + dir * (TREAD / 2 - 0.036)], [0.0125, 0.07, TREAD - 0.072 + 0.072], { skip: up ? '+x -y' : '-x -y', q: 0.7 });
+    if (!last) g.box('skirt', [xw, y + 0.035, z + dir * (TREAD / 2 - 0.001)], [0.0125, 0.07, TREAD + 0.006], { skip: up ? '+x -y' : '-x -y', q: 0.7 }); // bir sonraki basamağın alnına kadar: kısa kalınca köşeden boşluk görünüyordu
   }
 }
 
@@ -131,10 +124,11 @@ function ring(g, c, r, t = 0.0045) {
 const pitchUp = (z) => RISE + SLOPE * (z - Z0);       // burun çizgisi
 const pitchDn = (z) => HH + RISE + SLOPE * (Z1 - z);
 
-function railing(g, { start = true, top = false } = {}) {
+function railing(g, { start = true, top = false } = {}) { // start: aşağıdan gelen küpeşteye eklenir (bodrumda yok)
   const yTop = (z, up) => (up ? pitchUp(z) : pitchDn(z)) + RH;
   // küpeşte: ana sahanlıktan ara sahanlığa, dönüş, üst sahanlığa
-  const a0 = [RX, RISE * 0.55 + RH, Z0 - 0.10], path = [];
+  const a0 = [RX, RISE * 0.55 + RH, Z0 - 0.10], ek = RX - 0.14, path = []; // katların küpeşteleri köşede değil, düz bölümde uç uca gelir
+  if (start) path.push([ek, a0[1], a0[2]]);
   path.push([RX, a0[1], a0[2]]);
   path.push([RX, yTop(Z0 + 0.10, true), Z0 + 0.10]);
   path.push([RX, yTop(Z1 - 0.10, true), Z1 - 0.10]);
@@ -143,7 +137,7 @@ function railing(g, { start = true, top = false } = {}) {
   path.push([-RX, yTop(Z1 - 0.10, false), Z1 - 0.10]);
   path.push([-RX, yTop(Z0 + 0.10, false), Z0 + 0.10]);
   path.push([-RX, H + RISE * 0.55 + RH, Z0 - 0.10]);
-  if (!top) path.push([RX, H + RISE * 0.55 + RH, Z0 - 0.10]);
+  path.push([top ? X + 0.004 : ek, H + RISE * 0.55 + RH, Z0 - 0.10]); // en üst katta duvara kadar
   const fine = rounded(path, 0.10, 5), dense = [fine[0]];
   for (let i = 1; i < fine.length; i++) { const d = sub(fine[i], fine[i - 1]), L = Math.hypot(...d), k = Math.max(1, Math.ceil(L / 0.22)); for (let j = 1; j <= k; j++) dense.push(add(fine[i - 1], mul(d, j / k))); }
   g.white(); g.sweep('rail', dense, railProf, { smooth: 70 });
@@ -165,15 +159,14 @@ function railing(g, { start = true, top = false } = {}) {
   }
   // dönüşlerdeki dikmeler
   const post = (x, y, z, h) => { g.box('iron', [x, y + h / 2, z], [0.026, h, 0.026], { vl: true, skip: '-y +y', seg: 3 }); };
-  post(RX, HH, Z1 + 0.10, RISE * 0.55 + RH - 0.02); post(-RX, HH, Z1 + 0.10, RISE * 0.55 + RH - 0.02);
+  const c = 0.025; // küpeşte köşeyi yuvarlar: dikme köşede değil, yayın altında
+  if (!start) post(RX, 0, Z0 - 0.082, RISE * 0.55 + RH - 0.02); // bodrumda küpeştenin ilk ayağı
+  post(RX - c, HH, Z1 + 0.10 - c, RISE * 0.55 + RH - 0.02); post(-RX + c, HH, Z1 + 0.10 - c, RISE * 0.55 + RH - 0.02);
   for (const t of [-0.5, 0, 0.5]) bar(g, [RX * t * 1.1, HH, Z1 + 0.10], RISE * 0.55 + RH - 0.022);
-  post(-RX, H, Z0 - 0.10, RISE * 0.55 + RH - 0.02); post(RX, H, Z0 - 0.10, RISE * 0.55 + RH - 0.02);
+  post(-RX + c, H, Z0 - 0.10 + c, RISE * 0.55 + RH - 0.02); post(top ? RX : RX - c, H, top ? Z0 - 0.10 : Z0 - 0.10 + c, RISE * 0.55 + RH - 0.02);
   for (const t of [-0.5, 0, 0.5]) bar(g, [RX * t * 1.1, H, Z0 - 0.10], RISE * 0.55 + RH - 0.022);
   if (top) { // üst sahanlık parmaklığı (çıkış kolu boşluğunun kenarı)
-    const y = H + RISE * 0.55 + RH, p = []; for (let i = 0; i <= 8; i++) p.push([-RX + (X - 0.02 + RX) * i / 8, y, Z0 - 0.10]);
-    g.sweep('rail', p, railProf, { smooth: 70 });
-    g.sweep('iron', p.map((q) => [q[0], q[1] - 0.021, q[2]]), flat(0.030, 0.008), {});
-    g.sweep('iron', p.map((q) => [q[0], H + 0.10, q[2]]), flat(0.024, 0.008), {});
+    const p = []; for (let i = 0; i <= 8; i++) p.push([-RX + (X + 0.004 + RX) * i / 8, H + 0.10, Z0 - 0.10]); g.sweep('iron', p, flat(0.024, 0.008), {});
     for (let i = 1; i < 10; i++) { const x = RX + (X - RX) * i / 10; bar(g, [x, H, Z0 - 0.10], RISE * 0.55 + RH - 0.022); if (i % 3 === 1) ring(g, [x + 0.061, H + 0.66, Z0 - 0.10], 0.0001); }
   }
 }
@@ -215,10 +208,13 @@ export function door(g, cx, { part = '', hinge = 1, tone = [1, 1, 1], style = 0,
   g.extrude('frame', [w / 2, 0, 0], EZ, EX, [0, h + f - 0.004, 0], casing, { flip: false, smooth: 35, uo: 1.7 });
   g.extrude('frame', [-w / 2, h, 0], EZ, EY, [w, 0, 0], casing, { flip: true, smooth: 35, uo: 3.1 });
   // kasa iç yüzleri
-  g.quad('frame', [-w / 2, 0, 0.02], [0, 0, -deep - 0.02], [0, h, 0]);
-  g.quad('frame', [w / 2, 0, -deep], [0, 0, deep + 0.02], [0, h, 0]);
-  g.quad('frame', [-w / 2, h, -deep], [w, 0, 0], [0, 0, deep + 0.02]);
-  if (!room) { // kapının ardı: karanlık
+  // ön kenar pervazın epey gerisinde biter: 2 mm arkasındayken arkadaki ışık pervazın önüne sızıyordu. Işık parçası eski boyunda
+  const fr = 0.004, cut = 0.02 - fr, jw = deep + 0.02;
+  g.quad('frame', [-w / 2, 0, fr], [0, 0, cut - jw], [0, h, 0], { chart: g.chart(jw, h), a: cut, uo: cut });
+  g.quad('frame', [w / 2, 0, -deep], [0, 0, jw - cut], [0, h, 0], { chart: g.chart(jw, h) });
+  g.quad('frame', [-w / 2, h, -deep], [w, 0, 0], [0, 0, jw - cut], { chart: g.chart(w, jw) });
+  if (room) { const l = 0.02, t = h - l, q = g.part; g.part = 'kasa'; g.parts.set('kasa', { pivot: [cx, y, zoff], hinge: 1 }); g.quad('frame', [l - w / 2, 0, 0], [-l, 0, 0], [0, t, 0]); g.quad('frame', [w / 2, 0, 0], [-l, 0, 0], [0, t, 0]); g.quad('frame', [w / 2, t, 0], [-w, 0, 0], [0, l, 0]); g.part = q; } // pervazın açıklığa taşan payı, içeriden bakınca
+  else { // kapının ardı: karanlık
     const e = -deep - dark, o = { vl: true };
     g.quad('void', [-w / 2, 0, e], [w, 0, 0], [0, h, 0], o); g.quad('void', [-w / 2, 0, -deep], [0, 0, -dark], [0, h, 0], o); g.quad('void', [w / 2, 0, e], [0, 0, dark], [0, h, 0], o);
     g.quad('void', [-w / 2, h, e], [w, 0, 0], [0, 0, dark], o); g.quad('void', [-w / 2, 0.028, -deep], [w, 0, 0], [0, 0, -dark], o);
@@ -237,8 +233,7 @@ export function door(g, cx, { part = '', hinge = 1, tone = [1, 1, 1], style = 0,
   g.white();
 }
 
-function doorLeaf(g, w, h, z, y0, { hinge, tone, style, lever }) {
-  const t = 0.042;
+export function doorLeaf(g, w, h, z, y0, { hinge, tone, style, lever, t = 0.042 }) {
   g.color(...tone, 1);
   // gövde
   g.box('wood', [0, y0 + h / 2, z - t / 2], [w, h, t], { bevel: 0.003, skip: '', gr: 0, uvs: [style * 1.3 + hinge * 0.4, style * 0.7] });
@@ -279,7 +274,7 @@ function doorLeaf(g, w, h, z, y0, { hinge, tone, style, lever }) {
 function brickWindow(g) {
   const { x, y0, y1 } = D.WIN, dz = 0.11;
   g.white();
-  g.quad('brick', [x, y0, ZD + dz], [-2 * x, 0, 0], [0, y1 - y0, 0], { uv: [0, 0, D.WIN.nx, D.WIN.ny] });
+  g.quad('brick', [x, y0 - 0.001, ZD + dz], [-2 * x, 0, 0], [0, y1 - y0 + 0.001, 0], { uv: [0, 0, D.WIN.nx, D.WIN.ny] });
   // niş yanları
   g.gloss = 9;
   g.quad('ceil', [x, y0, ZD], [0, 0, dz], [0, y1 - y0, 0]);
@@ -296,34 +291,33 @@ export function storey(g, { up = true, arrive = true, window = true, doorWall = 
   // ana sahanlık zemini
   g.white();
   {
-    const r = [[X - G, 0, 2 * X, Z0]];
-    r.push(arrive ? [0, 0, X - G, Z0 - TREAD] : [0, 0, X - G, Z0]);
+    const s = X - G + OVER, k = Z0 - TREAD, r = arrive ? [[0, 0, s, k], [s, 0, 2 * X, k], [s, k, 2 * X, Z0 + BIN]] : [[0, 0, 2 * X, Z0 + BIN]]; // aşağıdan gelen son basamağın yeri boş
     g.panel('floor', [-X, 0, 0], EX, [0, 0, 1], 2 * X, Z0, [], {});
     const ch = g.charts.length - 1;
     for (const [x0, z0, x1, z1] of r) g.quad('floor', [-X + x0, 0, z1], [x1 - x0, 0, 0], [0, 0, -(z1 - z0)], { chart: ch, a: x0, b: Z0 - z1, uo: x0, vo: -z1 });
   }
   if (top) { // en üst kat: tavan bütün kovayı örter, duvarlar yükselir
     g.panel('ceil', [-X, CEIL, 0], EX, EZ, 2 * X, ZD, [[0, 0, 2 * X, ZD]], { uo: 0.7 });
-    g.quad('ceil', [G, -SLAB, ZA], [X - G, 0, 0], [0, 0, Z0 - ZA]); g.quad('side', [G, -SLAB, Z0], [X - G, 0, 0], [0, SLAB, 0]);
-    slopedWall(g, 1, () => 0, 0, CEIL, [0, Z0]);
+    g.quad('ceil', [G, -SLAB, ZA], [X - G, 0, 0], [0, 0, Z0 - ZA]); g.quad('side', [G, -SLAB - BIN, Z0], [X - G + BIN, 0, 0], [0, SLAB + BIN, 0]);
+    slopedWall(g, 1, () => 0, 0, CEIL, [0, Z0 + BIN]);
     slopedWall(g, 1, (z) => D.rampUp(z) - SLAB, 0, 0, [Z0, ZB, ZD], () => CEIL, H - SLAB);
     slopedWall(g, -1, D.rampDown, 0, CEIL, [0, ZA, ZB, ZD], () => CEIL);
     flatWall(g, [X, HH - SLAB, ZD], nX, EY, 2 * X, CEIL - HH + SLAB, [[0, 0, 2 * X, CEIL - HH + SLAB]], { hoff: CEIL });
   } else { // tavan (üst kat plağının altı)
-    const r = [[0, 0, X - G, ZA], [X - G, 0, X + G, Z0], [X + G, 0, 2 * X, ZA]];
+    const r = [[0, 0, X - G, ZA], [X - G, 0, X + G, ZA], [X - G, ZA, X + G, Z0], [X + G, 0, 2 * X, ZA]];
     g.panel('ceil', [-X, CEIL, 0], EX, EZ, 2 * X, Z0, r, { uo: 0.7 });
-    g.quad('side', [-G, CEIL, Z0], [2 * G, 0, 0], [0, SLAB, 0]); // plak kenarı
+    g.quad('side', [-G, CEIL - BIN, Z0], [2 * G, 0, 0], [0, SLAB + BIN, 0]); // plak kenarı
   }
   if (up) {
     flight(g, 1); flight(g, -1);
     { // ara sahanlık
       const ch = g.chart(2 * X, ZD - Z1);
-      for (const [x0, z0, x1, z1] of [[0, Z1, X + G, ZD], [X + G, Z1 + TREAD, 2 * X, ZD]])
+      const s = X + G - OVER, k = Z1 + TREAD; for (const [x0, z0, x1, z1] of [[0, Z1 - BIN, s, k], [0, k, s, ZD], [s, k, 2 * X, ZD]])
         g.quad('floor', [-X + x0, HH, z1], [x1 - x0, 0, 0], [0, 0, -(z1 - z0)], { chart: ch, a: x0, b: ZD - z1, uo: x0 + 1.9, vo: -z1 });
-      g.panel('ceil', [-X, HH - SLAB, 0], EX, EZ, 2 * X, ZD, [[0, ZB, X - G, ZD], [X - G, Z1, X + G, ZD], [X + G, ZB, 2 * X, ZD]], { uo: 1.1 });
-      g.quad('side', [G, HH - SLAB, Z1], [-2 * G, 0, 0], [0, SLAB, 0]);
+      g.panel('ceil', [-X, HH - SLAB, 0], EX, EZ, 2 * X, ZD, [[0, ZB, X - G, ZD], [X - G, Z1, X + G, ZB], [X - G, ZB, X + G, ZD], [X + G, ZB, 2 * X, ZD]], { uo: 1.1 });
+      g.quad('side', [G, HH - SLAB - BIN, Z1], [-2 * G, 0, 0], [0, SLAB + BIN, 0]);
     }
-    railing(g, { top: railTop });
+    railing(g, { start: arrive, top: railTop });
     slopedWall(g, 1, D.rampUp);
   }
   if (!top) { if (arrive) slopedWall(g, -1, D.rampDown); else slopedWall(g, -1, () => 0, 0, CEIL, [0, Z0]); }
@@ -341,7 +335,7 @@ export function storey(g, { up = true, arrive = true, window = true, doorWall = 
     flatWall(g, [X, HH, ZD], nX, EY, 2 * X, CEIL, holed(2 * X, CEIL, holes));
     if (window) brickWindow(g);
     skirtRun(g, [-X, HH, ZD], [X, HH, ZD], nZ);
-    skirtRun(g, [X, HH, Z1 + TREAD], [X, HH, ZD], nX);
+    skirtRun(g, [X, HH, Z1], [X, HH, ZD], nX);
     skirtRun(g, [-X, HH, Z1], [-X, HH, ZD], EX);
   }
   // kapı duvarı
@@ -352,6 +346,6 @@ export function storey(g, { up = true, arrive = true, window = true, doorWall = 
     const cuts = [-X, ...xs.flatMap((x) => [x - dr.w / 2 - dr.frame, x + dr.w / 2 + dr.frame]), X];
     for (let i = 0; i < cuts.length; i += 2) if (cuts[i + 1] - cuts[i] > 0.02) skirtRun(g, [cuts[i], 0, 0], [cuts[i + 1], 0, 0], EZ);
   }
-  skirtRun(g, [X, 0, 0], [X, 0, top ? Z0 : Z0 - 0.07], nX);
-  skirtRun(g, [-X, 0, 0], [-X, 0, arrive ? Z0 - TREAD : Z0], EX);
+  skirtRun(g, [X, 0, 0], [X, 0, Z0], nX);
+  skirtRun(g, [-X, 0, 0], [-X, 0, Z0], EX);
 }

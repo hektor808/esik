@@ -15,6 +15,6 @@ await g.walk([[-.55,1.35]]); g.look(g.her.pos.x,g.her.pos.y+.06,g.her.pos.z); aw
 //# h
 await g.waitFor(g=>!g.lamps.on,20); await g.run(2.2); g.look(g.her.pos.x,g.her.pos.y+.06,g.her.pos.z); L('kim',JSON.stringify(g.her.pos),g.her.on);
 //# i
-await g.waitFor(g=>!g.her.on,25); await light(); for(let i=0;i<4;i++){L(await g.down()); await light();} L(pos()); await g.walk([[-.88,.62]]); await use('Gir'); await g.waitFor(g=>g.world.roomDoor.a>1.5,4); await g.walk([[-.88,-.5],[-.5,-1.3],[.3,-2.4]]); await g.waitFor(g=>g.world.roomDoor.a<.01,5); await use('Sobanın başına otur'); await g.waitFor(g=>g.story.ch===3&&g.fx.fade<.1,30); await g.run(1.0);
+await g.waitFor(g=>!g.her.on,25); await light(); for(let i=0;i<4;i++){L(await g.down()); await light();} L(pos()); await g.walk([[-.88,.62]]); await use('Gir'); await g.waitFor(g=>g.world.roomDoor.a>1.5,4); await g.walk([[-.88,-.5],[-.5,-1.3],[.3,-2.4]]); await g.waitFor(g=>g.world.roomDoor.a<.01,5); await g.run(.2); await use('Deftere yaz'); await g.waitFor(g=>g.story.ch===3&&g.fx.fade<.1,30); await g.run(1.0);
 //# j
 await g.waitFor(g=>subs().includes('kırk gün'),30); g.look(1.9,Y(-1)+1.66,-2.38); await g.run(.1);

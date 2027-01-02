@@ -2,7 +2,7 @@
 g.S.ch=1; if(g.state==='pause')g.unpause(); g.title();
 await g.run(1.5);
 //# b
-g.ui.on('opts',true); await new Promise(r=>setTimeout(r,500));
+g.options(); await new Promise(r=>setTimeout(r,500));
 //# c
 g.ui.on('opts',false); g.begin(2,false); await g.waitFor(g=>P.canMove&&!g.noPick,30); await g.walk([[.9,-1.5]]); { const s=g.spots.find(s=>s.label==='Ampul al'); g.look(s.x,s.y,s.z); } await g.run(.3); g.ui.say('Ampulsüz çıkılmaz.',{think:true}); await g.run(.5); await new Promise(r=>setTimeout(r,900));
 //# d

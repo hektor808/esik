@@ -1,5 +1,5 @@
 # Halılar (geyikli duvar halısı, kilim, paspaslar), balıksırtı parke, rulo desen, tül, perde
-import sys, numpy as np
+import os, sys, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from common import *
 N=1024
@@ -51,22 +51,27 @@ def kilim(w,h,pal,seed=3):
         y+=bh; k+=1
     for x in range(0,w,8): d.line([(x,0),(x,3)],fill=C('#d9cbb0')); d.line([(x,h-4),(x,h)],fill=C('#d9cbb0'))
     return im
+def rubber(h=224,w=340): # oluklu kauçuk: kabartılar, kalkık kenar, kuruyan kar suyunun tuz izleri, basılmış orta
+    yy,xx=np.mgrid[0:h,0:w].astype(float); g=noise(512,90,2.2,2,60)[:h,:w]; f=noise(512,91,1.0,30,250)[:h,:w]; d=np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy)); u=(xx+yy)/9.; v=(xx-yy)/9.; rib=np.clip(1-np.abs((u%1)-.5)*3.2,0,1)*(np.floor(v)%2==0)+np.clip(1-np.abs((v%1)-.5)*3.2,0,1)*(np.floor(u)%2==0)
+    a=.125+.085*ss(.1,.9,rib)+.012*f; a=np.where(d<9,.17+.05*ss(0,3,d)*ss(9,6,d)+.01*f,a); mid=np.exp(-(((xx-w/2)/95)**2+((yy-h/2)/58)**2)); a*=1-.16*mid; salt=ss(.55,1.5,g+.35*f)*(.35+.65*mid)*ss(6,26,d); ring=ss(.25,.55,g)*ss(.95,.6,g)*.5; c=a[...,None]*np.array([1.,.985,.97]); c=c+(np.array([.40,.385,.36])-c)*np.clip(.55*salt+.22*ring*ss(6,26,d),0,1)[...,None]; return np.clip(c,0,1)
 def rugs():
     A=np.zeros((1024,1024,3)); put=lambda a,x,y: A.__setitem__((slice(y,y+a.shape[0]),slice(x,x+a.shape[1])),a)
     d=weave_up(deer(),2,1); put(d,0,0); print('geyik',d.shape)                                   # 688x488
     k=weave_up(kilim(160,250,['#5b1a17','#1e2a45','#c8a15a','#2e4a3a','#8f3a22','#d9cbb0']),2,2); put(k,696,0); print('kilim',k.shape) # 320x500
     def mat(w,h,f): return weave_up(f(w,h),2,5,.30)
     def coir(w,h): im=Image.new('RGB',(w,h),C('#7a5a34')); dd=ImageDraw.Draw(im); dd.rectangle([5,5,w-6,h-6],outline=C('#3a2412'),width=4); return im
-    def hos(w,h):
-        im=Image.new('RGB',(w,h),C('#6d5030')); dd=ImageDraw.Draw(im); dd.rectangle([5,5,w-6,h-6],outline=C('#2c1a0e'),width=3)
-        from PIL import ImageFont; import glob
-        dd.text((w/2,h/2),'HOŞ GELDİNİZ',font=ImageFont.truetype(FONT,22),fill=C('#2c1a0e'),anchor='mm'); return im
+    def hos(w,h): # şablonla basılmış iki satır; ortası basıla basıla aşınmış
+        im=Image.new('L',(w,h),0); dd=ImageDraw.Draw(im); dd.rectangle([5,5,w-6,h-6],outline=255,width=3); dd.rectangle([11,11,w-12,h-12],outline=255,width=1)
+        for t,y in (('HOŞ',48),('GELDİNİZ',86)):
+            fs=[stencil(c,25) for c in t]; g=2; L=sum(f.getlength(c) for c,f in zip(t,fs))+g*(len(t)-1); x=(w-L)/2
+            for c,f in zip(t,fs): dd.text((x,y),c,font=f,fill=255,anchor='ls'); x+=f.getlength(c)+g
+        yy,xx=np.mgrid[0:h,0:w]; m=np.asarray(im)/255.*np.clip(1.02-.34*np.exp(-(((xx-w/2)/46)**2+((yy-h*.62)/30)**2))+.16*noise(256,33,1.6,4,128)[:h,:w],.35,1); a=np.array(C('#7a5a34'))*(1-m[...,None])+np.array(C('#2a180c'))*m[...,None]; return Image.fromarray(a.astype(np.uint8))
     def strip(pal):
         def f(w,h): im=Image.new('RGB',(w,h)); dd=ImageDraw.Draw(im); [dd.rectangle([i*w//22,0,(i+1)*w//22,h],fill=C(pal[i%len(pal)])) for i in range(22)]; return im
         return f
     ms=[coir,hos,strip(['#7c2b22','#d2b98a','#2b4038','#d2b98a','#9a6a2c']),strip(['#31405e','#b9b09a','#31405e','#7a2420'])]
     for i,f in enumerate(ms): a=mat(170,112,f); put(a,(i%3)*342,508+(i//3)*228)
-    rub=np.ones((224,340,3))*.030; yy,xx=np.mgrid[0:224,0:340]; rub*= (1+.9*(((xx//7+yy//7)%2)[...,None])); put(rub,342,736)
+    put(rubber(),342,736)
     cv=np.ones((228,340,3))*np.array([.70,.66,.56]); put(cv,684,736)  # düz keten
     Image.fromarray(dith(A)).save(f'{OUT}/rugs.webp',quality=86,method=6)
 def parquet(): # balıksırtı, 1 m karo
@@ -152,5 +157,8 @@ def sky(): # pencereden: karlı çatılar, minare, bacalar. R: gece parlaklığ�
             yy2,xx2=np.ogrid[0:H,0:W]; dm=((xx2-770)**2/62**2+(yy2-300)**2/50**2)<1; A[dm]=.17; rim=dm&~(((xx2-770)**2/62**2+(yy2-306)**2/50**2)<1); A[rim]=.6
     A=nd.gaussian_filter(A,.8); im=np.dstack([A,nd.gaussian_filter(sn,.8),nd.gaussian_filter(wn,1.0)]); save_rgb(f'{OUT}/sky.webp',im,84,False)
 import glob
+def stencil(c,n): # Saira Stencil One (atlas.mjs ile aynı @fontsource klasörü: FONTSOURCE=.../node_modules); yoksa sistemdeki kalın yazı
+    from PIL import ImageFont; d=os.environ.get('FONTSOURCE',''); f=f"{d}/@fontsource/saira-stencil-one/files/saira-stencil-one-{'latin' if ord(c)<256 else 'latin-ext'}-400-normal.woff2"
+    return ImageFont.truetype(f if d and os.path.exists(f) else FONT,n)
 FONT=(glob.glob('/usr/share/fonts/**/*Bold*.ttf',recursive=True)+glob.glob(str(__import__('pathlib').Path(sys.prefix)/'lib/python3*/site-packages/**/DejaVuSans-Bold.ttf'),recursive=True)+[''])[0]
 for w in which: globals()[w](); print(w)

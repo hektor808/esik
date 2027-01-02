@@ -4,7 +4,7 @@ import { G } from '../render/surface.js';
 
 export const LAMP = new THREE.Color(1.0, 0.66, 0.34), LAMP_POWER = 3.2;
 export class Lamps {
-  constructor(b) { this.b = b; this.on = false; this.left = 0; this.dur = 24; this.dead = false; this.broken = new Set(); this.lev = {}; this.warm = 0; this.heat = 0; this.dip = 0; this.only = null; this.t = 0; this.events = {}; this.range = [-3, 8]; }
+  constructor(b) { this.b = b; this.on = false; this.left = 0; this.dur = 24; this.dead = false; this.broken = new Set(); this.lev = {}; this.warm = 0; this.heat = 0; this.dip = 0; this.only = null; this.t = 0; this.events = {}; this.range = [-3, 8]; G.uLampS.value.copy(LAMP).multiplyScalar(LAMP_POWER); }
   key(t, s) { return t + s; }
   press(dur = this.dur) { if (this.dead) { this.events.dead?.(); return false; } const was = this.on; this.on = true; this.left = dur; this.events.on?.(was); return true; }
   off(silent) { if (!this.on) return; this.on = false; this.left = 0; if (!silent) this.events.off?.(); }

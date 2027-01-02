@@ -23,10 +23,10 @@ await use('Ayakkabılarını ver'); await g.waitFor(g=>subs().includes('Hakkın�
 //# l
 await g.waitFor(g=>subs().includes('Helal'),20); await g.run(.5);
 //# m
-await g.waitFor(g=>g.sheetF>13.5,20); await g.run(.5);
+await g.waitFor(g=>g.sheetU>.96,20); await g.run(.5);
 //# n
 await g.run(9);
 //# o
 await g.waitFor(g=>g.fx.fadeT===1,20); L('güneş',g.b.flat.sun.toFixed(2));
 //# p
-await g.waitFor(g=>g.live.tick.g.visible,30); await g.run(1.2);
+await g.waitFor(g=>g.live.ink.parts[6].visible,40); await g.run(1.2);

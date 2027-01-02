@@ -1,11 +1,11 @@
 <!doctype html><meta charset=utf-8><style>body{margin:0;background:#111}canvas{display:block}</style>
 <script type="importmap">{"imports":{"three":"/game/vendor/three.module.js"}}</script>
 <script type=module>
-import * as T from 'three'; import { decode, mirror } from '/game/src/world/props.js';
+import * as T from 'three'; import { decode, mirror } from '/game/src/world/props.js'; import { unpack } from '/game/src/world/paket.js';
 const q=new URLSearchParams(location.search), arr=(k,d)=>(q.get(k)||d).split(',').map(Number);
 const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(innerWidth,innerHeight); document.body.append(r.domElement); r.toneMapping=T.ACESFilmicToneMapping; r.toneMappingExposure=+(q.get('e')||1.2); r.shadowMap.enabled=true;
 const s=new T.Scene(); s.background=new T.Color(0x1b1a18); let x=0; const gap=+(q.get('gap')||.14);
-for(const nm of (q.get('p')||'shoe_lady').split(',')){ const d0=decode(await (await fetch('/game/assets/geo/'+nm+'.json')).json());
+for(const nm of (q.get('p')||'shoe_lady').split(',')){ const d0=decode(await unpack(await (await fetch('/game/assets/geo/'+nm+'.bin')).arrayBuffer()));
   for(const d of (q.get('pair')==='0'?[d0]:[d0,mirror(d0)])){ const fr=+(q.get('frame')||-1); const P=fr>=0?d.frames[fr]:d; const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(P.pos,3)); g.setAttribute('normal',new T.BufferAttribute(P.nrm,3)); const c=new Float32Array(d.n*3); for(let i=0;i<d.n;i++)for(let k=0;k<3;k++)c[i*3+k]=d.col[i*4+k]; g.setAttribute('color',new T.BufferAttribute(c,3)); g.setIndex(new T.BufferAttribute(d.idx,1));
    const m=new T.Mesh(g,new T.MeshPhysicalMaterial({vertexColors:true,roughness:+(q.get('rough')||.38),side:q.get('ds')?T.DoubleSide:T.FrontSide,wireframe:!!q.get('wire')})); m.castShadow=m.receiveShadow=true; m.position.set(x,+(q.get('oy')||0),0); x+=gap*(+(q.get('sx')||1)); s.add(m);} x+=gap*.6; }
 const cx=(x-gap*1.6)/2; const fl=new T.Mesh(new T.PlaneGeometry(8,8),new T.MeshStandardMaterial({color:0x6b6558,roughness:.5})); fl.rotation.x=-Math.PI/2; fl.receiveShadow=true; s.add(fl);

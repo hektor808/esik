@@ -17,4 +17,5 @@ def srgb(a): a=np.clip(a,0,1); return np.where(a<=0.0031308,a*12.92,1.055*a**(1/
 def lin(h): h=h.lstrip('#'); c=np.array([int(h[i:i+2],16)/255 for i in (0,2,4)]); return np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4)
 def dith(a,seed=9): return np.clip(np.floor(a*255+R(seed).random(a.shape)),0,255).astype(np.uint8)
 def save_rgb(p,a,q=86,lin_in=True): Image.fromarray(dith(srgb(a) if lin_in else a)).save(p,quality=q,method=6)
+def save_rgba(p,a,al,q=86): Image.fromarray(np.dstack([dith(srgb(a)),np.round(np.clip(al,0,1)*255).astype(np.uint8)]),'RGBA').save(p,quality=q,method=6,exact=True)
 def save_nr(p,h,k,rough,q=88): nx,ny=normal(h,k); save_rgb(p,np.stack([nx*.5+.5,ny*.5+.5,np.clip(rough,0,1)],-1),q,False)

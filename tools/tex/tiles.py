@@ -50,7 +50,8 @@ def paint():
     v=1+.035*low+.03*mid+.02*brush+.05*drip
     c=np.ones((N,N,3))*v[...,None]; c=lerp(c,np.array([1.9,1.55,1.50]),(chips*.9)[...,None]); c=lerp(c,np.array([1.35,1.30,1.28]),(scr*.55)[...,None]); c*=(1-.16*ring)[...,None]
     rough=.33+.05*low+.05*mid+.04*peel+.45*chips+.25*scr-.05*drip
-    save_rgb(f'{OUT}/paint_c.webp',c*.42,84); save_nr(f'{OUT}/paint_n.webp',h,512,rough,84)
+    kal=np.clip(ss(.04,.45,blur(chips,1.6))+ring*.5,0,1) # saydamlık: kabuğun kalktığı yer; gölgelendirici bir kısmını kapatır ki karo tekrarı görünmesin
+    save_rgba(f'{OUT}/paint_c.webp',c*.42,1-kal,84); save_nr(f'{OUT}/paint_n.webp',h,512,rough,84)
 def cracks(seed,n=6):
     r=R(seed); im=Image.new('L',(N*2,N*2),0); d=ImageDraw.Draw(im)
     def walk(x,y,t,L,w):
@@ -86,4 +87,13 @@ def weave():
     n=512; yy,xx=np.mgrid[0:n,0:n]; p=8; cx=np.sin(np.pi*xx/p*2)*.5+.5; cy=np.sin(np.pi*yy/p*2)*.5+.5; chk=((xx//(p//1)+yy//(p//1))%2); h=np.where(chk,cx,cy)
     nn=noise(n,61,1.2,3); h=h*.00035+nn*.00012; c=np.ones((n,n,3))*(.80+.10*np.where(chk,cx,cy)+.035*nn)[...,None]
     save_rgb(f'{OUT}/weave_c.webp',c,82); save_nr(f'{OUT}/weave_n.webp',h,2600,.92+.02*nn,82)
+def knit():
+    # 27 mm karo, 8 × 9 ilmek: düz örgü eldiven. Her ilmek iki bacaklı bir V; bacaklar alt sıranın içinden çıkar
+    n=256; SS=4; m=n*SS; yy,xx=(np.mgrid[0:m,0:m]+.5)/m; U=xx*8; V=(1-yy)*9; h=np.zeros((m,m)); tw=np.zeros((m,m))
+    for row in (-1,0,1):
+        for sd in (-1,1):
+            u=U%1.0-.5; v=V%1.0-row; t=np.clip((v+.42)/1.50,0,1); xc=sd*(.055+.235*np.sin(t*np.pi*.62)**1.15); r=.185*np.clip(np.sin(np.clip(t,.02,.98)*np.pi),0,1)**.38; d=(u-xc)/np.maximum(r,1e-3); ok=(np.abs(d)<1)&(v>-.42)&(v<1.08)
+            z=np.where(ok,np.sqrt(np.clip(1-d*d,0,1))*r/.185*(.58+.42*np.sin(t*np.pi*.85)),0); up=z>h; ply=np.sin((v*2.1-sd*d*.55)*2*np.pi*1.6)*.5+.5; tw=np.where(up,ply,tw); h=np.maximum(h,z)
+    f=lambda a:a.reshape(n,SS,n,SS).mean((1,3)); h=f(h); tw=f(tw); fz=noise(n,71,.9,10); H=h*.00085+tw*h*.00010+.00003*fz
+    c=np.ones((n,n,3))*((.34+.66*h**.8)*(.90+.14*tw)*(1+.06*fz))[...,None]; save_rgb(f'{OUT}/knit_c.webp',c*.9,80); save_nr(f'{OUT}/knit_n.webp',H,n/.0272*.55,np.clip(.95-.05*h,0,1),80)
 for w in which: globals()[w](); print(w)

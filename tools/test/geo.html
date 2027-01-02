@@ -9,7 +9,7 @@ const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setS
 const s=new T.Scene(); s.background=new T.Color(0x334);
 const cols={wall:0x9db39a,ceil:0xd8d0bc,floor:0xb8b0a0,step:0xa39a88,skirt:0x555046,side:0xcfc6b0,iron:0x222a26,rail:0x5a2018,wood:0x4a2a18,frame:0x5a3520,marble:0xe8e4da,metal:0xc0a050,misc:0xffffff,globe:0xffffe0,neon:0xff7a20,brick:0x6080b0};
 const names=(q.get('m')||'T2').split(',');
-let info=[]; await M.load(async f=>(await fetch('/game/assets/'+f)).json());
+let info=[]; await M.load(async f=>(await fetch('/game/assets/'+f)).arrayBuffer());
 for(const nm of names){
   const {geo:g,y}=M.build(nm); const t0=performance.now(); g.pack(+(q.get('size')||1024));
   info.push(nm+': v'+g.cid.length+' charts'+g.charts.length+' den'+g.density.toFixed(1)+' pack'+(performance.now()-t0).toFixed(0)+'ms');
