@@ -5,7 +5,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'); const OUT = process.argv[2] || path.join(__dirname, 'cikti'), SEC = process.argv[3] || 'ABC'; fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 320, height: 180 } })).newPage(), log = []; p.on('pageerror', (e) => log.push(String(e).slice(0, 200)));
-  await p.goto('http://localhost:8123/index.html?debug=1'); await p.waitForFunction('window.__esik&&__esik.state==="title"', null, { timeout: 90000, polling: 200 });
+  await p.goto('http://localhost:8123/index.html?debug=1'); await p.waitForFunction('window.__esik&&__esik.state==="title"', null, { timeout: 90000, polling: 200 }); await p.evaluate('__esik.sound');
   await p.evaluate(async () => {
     const g = __esik, P = g.player, Wd = g.world, gl = g.r.getContext(), W = 320, H = 180, N = W * H; g.manual = true; g.fixedScale = 1; g.S.quality = 'high'; g.applyAll('quality'); g.resize(); const nap = () => new Promise((r) => setTimeout(r, 0));
     const ciz = (sabit = true) => { const u = g.post.fin.uniforms; u.uGrain.value = 0; if (sabit) u.uExp.value = window.__poz ?? 1.6; u.uTime.value = 0; g.draw(); const a = new Uint8Array(N * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };

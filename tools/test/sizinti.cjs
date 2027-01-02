@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const TUR = +(process.argv[2] || 24);
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'] }); const p = await (await b.newContext({ viewport: { width: 320, height: 180 } })).newPage(), log = []; p.on('pageerror', (e) => log.push(String(e).slice(0, 300))); p.on('console', (m) => { if (m.type() === 'error') log.push(m.text().slice(0, 200)); });
-  await p.goto('http://localhost:8123/index.html?debug=1'); await p.waitForFunction('window.__esik&&__esik.state==="title"', null, { timeout: 90000, polling: 200 });
+  await p.goto('http://localhost:8123/index.html?debug=1'); await p.waitForFunction('window.__esik&&__esik.state==="title"', null, { timeout: 90000, polling: 200 }); await p.evaluate('__esik.sound');
   const tur = (k) => p.evaluate(async (k) => {
     const g = __esik, P = g.player, K = g.in.keys; g.manual = true; g.fixedScale = 0.5; if (!k) { g.resize(); g.audio.unlock(); } const ch = [1, 2, 3, 4, 5][k % 5]; g.begin(ch, false); let yaw = 0;
     for (let i = 0; i < 90 * 30; i++) { if (i % 50 === 0) { K.clear(); K.add(['KeyW', 'KeyW', 'KeyA', 'KeyD', 'KeyS'][i / 50 % 5 | 0]); yaw = Math.sin(i * 7.7 + k) * 0.06; } if (P.canLook && !P.tw) P.yaw += yaw; g.in.keyUse = i % 40 < 3; g.step(1 / 30); if (i % 45 === 0) { g.draw(); await new Promise((r) => setTimeout(r, 0)); } }

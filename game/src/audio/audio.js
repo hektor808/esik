@@ -90,7 +90,13 @@ export class Audio {
   scene(n) { this.sc = n; if (!this.ok) return; const ch = this.g.story?.ch || 0; this.late = null; this.hold(n === 'flat' && ch < 5 ? [] : HOLD[n] || (ch > 3 ? ['climb'] : [])); const M = { title: 'theme', climb: 'climb', dawn: 'dawn' }[n], keep = { climb: ['flat'], dawn: ['morning'] }; for (const t of ['theme', 'climb', 'dawn']) if (t !== M && this.tracks?.[t] && !(keep[t]?.includes(n))) this.stopMusic(t, n === 'lit' ? 5 : 2.2); if (n === 'title') this.stopMusic('esik', 2.5); this.want = M && !this.buf[M] ? M : null; if (M && !this.tracks?.[M]) this.music(M, { loop: M !== 'dawn', fade: M === 'dawn' ? 2.2 : 0.6 }); }
   swell(k = 1) { this.play('swell', { gain: k, wet: 0 }); }
   duck(v, t = 0.5) { this.dk = v; this.dkT = t; if (this.ok) this.world.gain.setTargetAtTime(v, this.ctx.currentTime, t / 2); }
-  reset() { this.timer(false); if (!this.ok) return; for (const e of [...this.live]) try { e.s.stop(); } catch { /* bitmiş */ } this.radio('off'); this.duck(1, 0.3); for (const t of ['climb', 'dawn', 'theme', 'esik']) this.stopMusic(t, 1.2); this.late = null; this.socks = false; this.tv = null; }
+  // menüye dönünce ya da bölüm değişince: süren söz ve sesler kısa bir sönüşle kesilir, radyo ve televizyon susar
+  hush() {
+    const radyo = this.rad.mode === 'music'; this.timer(false); this.tv = this.late = null; this.socks = false; this.rad.mode = 'off'; this.rad.g = 0; if (!this.ok) return; const T = this.ctx.currentTime;
+    for (const e of this.live) try { const g = e.nodes[1].gain; g.cancelScheduledValues(T); g.setTargetAtTime(0, T, 0.04); e.s.stop(T + 0.25); } catch { /* bitmiş */ }
+    if (radyo) this.stopMusic('radio', 0.4); this.duck(1, 0.3);
+  }
+  reset() { this.hush(); if (this.ok) for (const t of ['climb', 'dawn', 'theme', 'esik']) this.stopMusic(t, 1.2); }
 
   // ---- her kare
   update(dt, cam, P) {
