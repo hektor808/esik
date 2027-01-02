@@ -77,9 +77,23 @@ export class Story {
   // apartman saatle birlikte uykuya dalar: 21.10'da her kapının ardında biri var, 22.45'te bir televizyon, gece yarısından sonra kimse
   life(ch) {
     const g = this.g, P = g.player, L = g.live, A = g.audio, door = (k, s, t, o = {}) => Object.assign(L.strip(s * D.DOOR.x, Y(k), 0, 1, o.c), { t, I: t, tv: o.tv }), near = (k) => Math.abs(P.y - Y(k)) < 1.9 && P.z > -0.1, some = (id, k, s, lo, hi, o = {}) => { let t = lo * 0.4 + Math.random() * lo * 0.5; this.each((dt) => { if (!near(k)) return false; if ((t -= dt) <= 0) { t = lo + Math.random() * (hi - lo); this.snd(id, s * (0.9 + Math.random() * 0.5), Y(k) + (o.y ?? 1.0), -(1.4 + Math.random() * 1.2), { door: 1, ...o }); } return false; }); };
-    if (ch > 2) return; A.tv = { x: -1.1, y: Y(1) + 1.2, z: -1.7, g: ch === 1 ? 0.085 : 0.05 }; door(1, -1, ch === 1 ? 0.75 : 0.5, { tv: 1, c: [0.42, 0.62, 1] });
+    if (ch > 2) return; A.tv = { x: -1.1, y: Y(1) + 1.2, z: -1.7, g: ch === 1 ? 0.085 : 0.05 }; this.tvS = door(1, -1, ch === 1 ? 0.75 : 0.5, { tv: 1, c: [0.42, 0.62, 1] }); if (ch === 2) { this.go(() => this.bolt()); this.go(() => this.tvOff()); }
     if (ch === 1) { door(1, 1, 0.38); door(3, 1, 0.42); door(4, -1, 0.30); some('spoon', 1, 1, 9, 17, { gain: 0.8 }); some('dishes', 4, -1, 7, 14); some('dishes', 3, 1, 11, 20, { gain: 0.6 }); this.go(async () => { await this.until(() => P.y > Y(1) + 0.9); this.snd('run', 0.9, Y(2) + 0.1, -2.2, { door: 1, gain: 0.8 }); }); }
     this.go(async () => { await this.until(() => P.y > Y(2) + 0.6); await this.until(() => P.y < Y(2) - 0.5); this.snd('pipe', D.X + 0.1, P.y + 0.6, 2.9, { gain: ch === 1 ? 1 : 0.8 }); });
+  }
+  // ---- komşular duyar, açmaz. Kapı altındaki iki ayak: gelir, durur, çekilir
+  async feet(S, to, T = 0.6) { let t = 0; const a = S.y; await this.until((dt) => { t += dt / T; S.y = a + (to - a) * sm(t * 1.3); S.w = a + (to - a) * sm(t * 1.3 - 0.3); return t >= 1; }); }
+  // 22.45: Feride Hanım kapının ardında bekliyor; kapıcı geçerken iki kez kilitler
+  async bolt() {
+    const L = this.g.live, P = this.g.player, x = D.DOOR.x, st = L.strip(x, Y(2), 0, 1), S = st.u.uS.value; S.set(-0.085, 0.94, 0.075, 0.94); await this.until(() => P.y > Y(1) + 0.6); st.t = 0.6; await this.until(() => P.y > Y(2) - 0.12 && P.z < 2.0); await this.wait(0.55);
+    this.snd('kilit', x - 0.36, Y(2) + 1.05, -0.05, { door: 0.5 }); await this.wait(1.7); await this.feet(S, 0); await this.wait(0.5); st.k = 14; st.t = 0; await this.wait(1.2); L.dropStrip(st);
+  }
+  // aynı gece, dönüşte: birinci kattaki televizyon kapanır, bir daire daha uyur
+  async tvOff() { const P = this.g.player, A = this.g.audio; await this.until(() => P.y > Y(2) + 0.6); await this.until(() => P.y < Y(1) + 0.25 && P.z < 2.6); await this.wait(0.7); this.snd('tv_off', A.tv.x, A.tv.y, A.tv.z, { door: 1 }); await this.wait(0.06); A.tv = { ...A.tv, g: 0, k: 0.03 }; this.tvS.tv = 0; this.tvS.k = 11; this.tvS.t = 0; }
+  // kapı deliğinden sonra: soluğu duyan biri ışığı yakar, kapıya gelir; kapıcı yaklaşınca söndürür
+  async heard() {
+    const L = this.g.live, P = this.g.player, x = D.DOOR.x, st = L.strip(x, Y(3), 0, 1, [0.9, 0.5, 0.22]), S = st.u.uS.value; S.set(-0.085, 0, 0.075, 0); await this.until(() => P.y < Y(4) + 0.4); st.t = 0.55; this.snd('steps_in', x, Y(3) + 0.1, -1.6, { door: 1, gain: 0.5 }); await this.wait(0.9); await this.feet(S, 0.94, 0.55);
+    await this.until(() => P.y < Y(3) + 0.3 && P.z < 2.4); await this.wait(1.0); this.snd('switch', x, Y(3) + 1.2, -1.1, { door: 1 }); st.k = 22; st.t = 0; await this.wait(1.5); L.dropStrip(st);
   }
   // kibrit: düğmenin kenarına sıkışan çöp ışığı yanık tutar. Albay yasaklamış; her kapıcı bilir. Bu gece tutmaz
   matches() {
@@ -91,7 +105,7 @@ export class Story {
   }
   // gece yarısından sonra zile basınca: gelirler, kapının ardında dururlar, açmazlar
   async nobody(no, s, k) {
-    const L = this.g.live, x = s * D.DOOR.x, st = L.strip(x, Y(k), 0, 1), S = st.u.uS.value, o = { door: 1 }, foot = async (to, T) => { let t = 0; const a = S.y; await this.until((dt) => { t += dt / T; S.y = a + (to - a) * sm(t * 1.3); S.w = a + (to - a) * sm(t * 1.3 - 0.3); return t >= 1; }); }; S.set(-0.115, 0, 0.085, 0); this.calls = (this.calls || 0) + 1; const n = this.calls;
+    const L = this.g.live, x = s * D.DOOR.x, st = L.strip(x, Y(k), 0, 1), S = st.u.uS.value, o = { door: 1 }, foot = (to, T) => this.feet(S, to, T); S.set(-0.115, 0, 0.085, 0); this.calls = (this.calls || 0) + 1; const n = this.calls;
     await this.wait(1.5); this.snd('steps_in', x, Y(k) + 0.1, -1.7, { ...o, gain: 0.55 }); await this.wait(0.7); st.t = 0.62; await this.wait(1.0); await foot(0.94, 0.55); await this.wait(1.1); if (n === 1) this.think('Duydular.'); await this.wait(2.4 + Math.random()); if (n === 2) this.think('Açmıyorlar.'); await foot(0, 0.6); this.snd('steps_in', x, Y(k) + 0.1, -2.3, { ...o, gain: 0.35, rate: 0.94 }); await this.wait(0.8); st.t = 0; await this.wait(1.6); L.dropStrip(st);
   }
   // kapıcı zili: çalar, numara düşer
@@ -188,12 +202,13 @@ export class Story {
     const g = this.g, { player: P, lamps, live, audio, her, world: W } = g; if (sub === 'loop') return this.loop(); this.dur = 13; live.hang(live.bulbT, SOCKET.T3, 0, 3, 0.86); this.each(() => { live.bulbT.on(g.b.A[3] ?? 0); }); const again = (s) => () => this.caught(3, s);
     this.matches(); if (sub) { g.inv.match = 1; W.K.parts.kibrit.visible = false; } if (sub !== 'stairs') { await this.wake('00.20'); await this.bell(9, 3); this.think('Dokuz numara.', 'Dokuz numarada oturan yok.', 'Nebahat Hanım öleli kırk gün oldu.'); await this.wait(2.0); await this.rise(); this.goal('Dokuz numaraya çık.', 7); }
     else { P.set(0, Y(2), 0.9, Math.PI, 0); audio.scene('stairs'); this.goal('Dokuz numaraya çık. Karanlıkta karşılaşırsan duvara çekil.', 7); await this.fade(0, 1); }
+    if (!sub) this.go(async () => { await this.until(() => P.y > Y(0) + 0.9); this.snd('kbell', -0.88, Y(-1) + 1.8, -2, { gain: 2.6, far: 1 }); }); // çıkmış olsa da zil bir daha çalar: aşağıda, boş odada
     // ilk karşılaşma
     await this.until(() => P.y > Y(2) + 0.7); her.body = true; her.onCatch = again('stairs'); her.place(4.75, -1); her.walk(0.3, { pace: 0.74, lethal: true, done: () => her.off() }); let hint = false; this.each(() => { if (!hint && her.on && her.d < 5.2) { hint = true; this.think('Duvara çekil. Yol ver.'); audio.swell(0.5); } return !her.on; }); her.onPass = () => audio.play('breath', { ...her.pos, y: her.pos.y + 1.1, gain: 0.5, her: true }); her.onBlock = () => { audio.play('breath', { ...her.pos, y: her.pos.y + 1.1, gain: 0.6, her: true }); this.think('Yol ver.'); };
     await this.until(() => P.slot === 5 && P.z < 1.6); this.each(() => { if (her.on && P.slot === 5 && her.n < 3 * NP) her.off(); return !her.on; });
     const dust = this.act({ x: 0, y: Y(5), z: 0.36, r: 2.3, size: 0.28, label: 'Bak' }); dust.then(() => this.think('Ayakkabılar burada duruyordu.', 'Ölenin ayakkabısı kapının önüne konur.'), () => {});
     await this.act({ x: 0.36, y: Y(5) + 1.02, z: -0.05, r: 1.5, size: 0.2, label: 'Kapıyı dene' }); this.snd('locked', 0.36, Y(5) + 1.0, 0); await this.wait(0.7); await this.think('Kilitli.');
-    await this.act({ x: 0, y: Y(5) + 1.47, z: -0.05, r: 1.5, size: 0.14, label: 'Delikten bak' }); await this.peep(); this.goal('Aşağı in.', 6);
+    await this.act({ x: 0, y: Y(5) + 1.47, z: -0.05, r: 1.5, size: 0.14, label: 'Delikten bak' }); await this.peep(); this.goal('Aşağı in.', 6); this.go(() => this.heard());
     await this.until(() => P.slot === 2 && P.y < Y(2) + 0.04 && P.z < 1.5); await this.loop(true);
   }
   async peep() { // kapı deliği

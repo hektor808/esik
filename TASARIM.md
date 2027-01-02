@@ -73,6 +73,11 @@ Saat ilerledikçe kapı altlarındaki ışıklar söner, sesler azalır. 21.10'd
 kimse yoktur, ama zile basılırsa **gelirler**: ışık yanar, iki ayak gölgesi kapının altına dayanır, bekler, geri çekilir.
 Açmazlar. Dördüncü zilde aynı gölge oyuncunun kendi kapısına gelecektir; son zildeki itirafların da hazırlığı budur.
 
+Zile basmayan da bunu görür; dört küçük olay, çizelgede en uzun sessizliklerin çıktığı yere kondu (`tempo` sahnesi):
+22.45'te çıkarken dört numaranın altında iki ayak bekler, kapı siz geçerken iki kez kilitlenir. Dönüşte birinci kattaki
+televizyon kapanır, mavi ışık söner. 00.20'de çıkmış olsanız da zil aşağıda, boş odada bir daha çalar; kapı deliğinden
+bakınca kimin bastığı anlaşılacaktır. Delikten sonra soluğunuzu duyan biri ışığını yakar, kapıya gelir, siz yaklaşınca söndürür.
+
 ## Bakan daha çok şey bilir
 
 Kâğıtlar, takvim, gazete, mektup kutusu, kesik telefon, örtülü ayna, 03.10'da durmuş saat. Hepsi isteğe bağlıdır;

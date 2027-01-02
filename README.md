@@ -76,6 +76,8 @@ node tools/test/oynat.mjs a full
 | `acilis`, `hatirlat`, `kolay` | Açılış planları ve geçilmesi; takılan oyuncuya hatırlatma; yakalanma kapalıyken karşılaşma |
 | `tuzak` | Okuyarak bulunmuş hatalar: çift basışta kilitlenme, silinen kayıt, görünmeyen ayakkabılar. Geri gelmesinler |
 | `ses`, `muzik` | Ses dosyalarında gecikme, çıt, kırpma, döngü eki; uzun müziklerin zamanında açılıp bırakılması |
+| `tempo` | İnsan hızında oynar, bölüm bölüm olay çizelgesi ve en uzun sessizlikleri çıkarır |
+| `komsu` | Komşuların sözsüz olayları: kilitlenen kapı, kapanan televizyon, yanıp sönen ışık |
 | `prova` | Açılışta bütün gölgelendiriciler, varlıklar inerken derlenmiş mi |
 | `c1` … `c5`, `flat`, `good`, `bad`, `cuma` | Bölüm bölüm ekran görüntüsü (`tools/test/cikti/`) |
 

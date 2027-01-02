@@ -114,6 +114,16 @@ def latch(g=1.): x = Z(.16); add(x, modal(jit([940, 1720, 2850, 4300, 6200], .05
 if want('door_open'): x = Z(1.3); add(x, latch(.55), .01); add(x, latch(.75), .10); add(x, thud(.55), .13, .22); add(x, bp(noise(.30), 250, 2200) * env(.30, .08, .08), .14, .08); add(x, friction(.75, lambda t: 46 + 50 * np.sin(t * 3.4) + 22 * t, jit([520, 910, 1480, 2260, 3300], .03), [.010, .008, .006, .005, .003], [.6, 1, .8, .5, .25], .10) * np.sin(np.linspace(0, np.pi, int(.75 * SR))) ** 1.5, .30, .16); save('door_open', x)
 if want('door_close'): x = Z(.95); add(x, bp(noise(.16), 120, 900) * env(.16, .12, .01), .0, .16); add(x, thud(1.25), .15, 1.); add(x, bp(noise(.06), 500, 6500, 1) * env(.06, .0006, .0085), .150, .36); add(x, modal(jit([620, 1180, 1960, 3100], .04), [.016, .011, .007, .004], [.50, .42, .30, .18], hit(.5, .4), .2), .1505, .8); add(x, latch(1.), .158, .55); add(x, modal([210, 430, 980], [.05, .03, .012], [.5, .4, .25], hit(.8, .3), .3), .176, .4); add(x, latch(.5), .21, .26); save('door_close', x)  # ahşap kasaya vuruş: gümbürtü, üstünde kuru "çat"
 if want('latch'): x = Z(.5); add(x, latch(1.), 0); add(x, thud(.5), .004, .30); add(x, latch(.6), .15, .5); save('latch', x)
+if want('kilit'): # içeriden iki kez dönen anahtar: dişlerin tıkırtısı, sonra sürgünün oturması
+    x = Z(1.5); r = np.random.default_rng(61); [add(x, latch(.35), t, g) for t, g in ((0, .28), (.07, .40))]
+    for t0, g in ((.20, .85), (.66, 1.)):
+        sc = bp(noise(.20), 1400, 5200) * np.sin(np.linspace(0, np.pi, int(.20 * SR))) ** .7 * (.35 + .65 * slow(.20, 60, seed=int(t0 * 100))); add(x, sc, t0, .050 * g)
+        for k in range(4): add(x, modal(jit([1350, 2600, 4100], .06, ), [.007, .005, .003], [.8, 1., .6], hit(.12, .4, .002), .08), t0 + .03 + k * .042 + r.normal(0, .004), .13 * g)
+        add(x, latch(1.), t0 + .215, .95 * g); add(x, modal(jit([210, 385, 640, 1080], .04), [.045, .034, .022, .013], [.7, 1., .8, .5], hit(1.1, .3, .006), .35), t0 + .218, .62 * g)
+    save('kilit', x)
+if want('tv_off'): # lambalı televizyonun düğmesi; ekran sönerken durgun elektrik çıtırdar
+    x = Z(1.4); add(x, latch(.9), 0, .8); add(x, modal(jit([240, 430, 760, 1300], .05), [.030, .022, .014, .008], [.6, 1., .8, .5], hit(.9, .3, .005), .25), .003, .55); add(x, grains(1.1, lambda t: 210 * np.exp(-t / .20), 2600, 9000, .0012, np.random.default_rng(62), 2.4), .03, .16)
+    add(x, np.sin(2 * np.pi * np.cumsum(1500 * np.exp(-T(.35) / .09) + 90) / SR) * np.exp(-T(.35) / .07), .012, .05); save('tv_off', x)
 if want('creak'):
     d = 2.1; t = T(d); rate = lambda s: 27 + 34 * np.sin(s * 1.35) ** 2 + 9 * np.sin(s * 7.1); x = friction(d, rate, [330, 615, 940, 1490, 2230, 3080, 4400], [.016, .013, .010, .008, .006, .004, .003], [.5, .8, 1., .8, .55, .3, .15], .07); x *= (np.clip(t / .25, 0, 1) * np.clip((d - t) / .5, 0, 1) * (.35 + .65 * slow(d, 3, seed=8))); save('creak', x)
 if want('locked'): x = Z(.9); [add(x, latch(.9), s, g) for s, g in ((0, .7), (.10, 1), (.19, .5), (.34, .9), (.42, .6))]; [add(x, thud(.6), s, g) for s, g in ((.10, .5), (.35, .65), (.43, .4))]; save('locked', x)
