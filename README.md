@@ -76,13 +76,26 @@ node tools/test/oynat.mjs a full
 | `acilis`, `hatirlat`, `kolay` | Açılış planları ve geçilmesi; takılan oyuncuya hatırlatma; yakalanma kapalıyken karşılaşma |
 | `tuzak` | Okuyarak bulunmuş hatalar: çift basışta kilitlenme, silinen kayıt, görünmeyen ayakkabılar. Geri gelmesinler |
 | `ses`, `muzik` | Ses dosyalarında gecikme, çıt, kırpma, döngü eki; uzun müziklerin zamanında açılıp bırakılması |
+| `prova` | Açılışta bütün gölgelendiriciler, varlıklar inerken derlenmiş mi |
 | `c1` … `c5`, `flat`, `good`, `bad`, `cuma` | Bölüm bölüm ekran görüntüsü (`tools/test/cikti/`) |
+
+Aynı sahneler Firefox'ta ve WebKit'te (Safari'nin motoru) de oynatılabilir; `geckodriver` ya da WebKitGTK'nin
+`WebKitWebDriver`'ı gerekir:
+
+```bash
+node tools/test/daemon_wd.mjs firefox
+```
+
+```bash
+KAPI=8134 node tools/test/oynat.mjs a full
+```
 
 Sahne dışı denemeler:
 
 | Komut | Ne yapar |
 |---|---|
 | `node tools/test/girdi.cjs` ve `… girdi.cjs mob` | Gerçek fare, klavye ve dokunma olaylarıyla oynar |
+| `KAPI=8134 node tools/test/girdi_wd.mjs` | Aynısı, öteki tarayıcılarda |
 | `node tools/test/zor.cjs` | Ses aygıtı, depolama ya da imleç kilidi olmayan, F klavyeli, ekran kartı zayıf tarayıcılar |
 | `node tools/test/sizinti.cjs` | Bölümleri defalarca oynatıp bellek artışı arar |
 | `node tools/test/sicrama.cjs` | Bütün katlarda beliren, kaybolan, titreyen bir şey arar (yaklaşık on beş dakika) |
@@ -100,6 +113,10 @@ Sahne dışı denemeler:
 
 Geometriyi değiştirirseniz o modülün ışığını `tools/bake/bake.sh` ile yeniden pişirmeniz gerekir.
 `node tools/test/pismis.mjs` hangi modülün pişmiş ışığı geometriyle uyuşmuyor, söyler.
+
+Üreticilerin yazdığı `.json` geometri ve köşe ışığı, `node tools/paket.mjs` ile oyunun okuduğu kayıpsız `.bin` paketlere döner.
+Saydamlığı olan dokular `tools/tex/ayir.py` ile renk ve saydamlık diye iki dosyaya ayrılır; ekran kartında birleşirler.
+Yeni modül eklerseniz `npm run offline` sayfadaki ön yükleme listesini de tazeler.
 
 ## Lisanslar
 

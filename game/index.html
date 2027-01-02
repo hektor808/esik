@@ -25,7 +25,43 @@
 <link rel="apple-touch-icon" href="simge-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/spectral-latin-400-italic.woff2">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="modulepreload" href="vendor/three.core.js">
+<link rel="modulepreload" href="vendor/three.module.js">
+<link rel="modulepreload" href="src/story/story.js">
+<link rel="modulepreload" href="src/world/decor.js">
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/world/stairs.js">
+<link rel="modulepreload" href="src/world/rooms.js">
+<link rel="modulepreload" href="src/render/building.js">
+<link rel="modulepreload" href="src/audio/audio.js">
+<link rel="modulepreload" href="src/engine/live.js">
+<link rel="modulepreload" href="src/world/kernel.js">
+<link rel="modulepreload" href="src/render/surface.js">
+<link rel="modulepreload" href="src/world/modules.js">
+<link rel="modulepreload" href="src/engine/world.js">
+<link rel="modulepreload" href="src/render/special.js">
+<link rel="modulepreload" href="src/ui.js">
+<link rel="modulepreload" href="src/render/post.js">
+<link rel="modulepreload" href="src/engine/her.js">
+<link rel="modulepreload" href="src/engine/input.js">
+<link rel="modulepreload" href="src/engine/hands.js">
+<link rel="modulepreload" href="src/world/paket.js">
+<link rel="modulepreload" href="src/engine/player.js">
+<link rel="modulepreload" href="src/render/huzme.js">
+<link rel="modulepreload" href="src/engine/shadow.js">
+<link rel="modulepreload" href="src/audio/bank.js">
+<link rel="modulepreload" href="src/world/atlas.js">
+<link rel="modulepreload" href="src/story/bak.js">
+<link rel="modulepreload" href="src/engine/olcek.js">
+<link rel="modulepreload" href="src/engine/lamps.js">
+<link rel="modulepreload" href="src/world/props.js">
+<link rel="modulepreload" href="src/story/lines.js">
+<link rel="modulepreload" href="src/world/mats.js">
+<link rel="modulepreload" href="src/world/dims.js">
+<link rel="modulepreload" href="src/render/ton.js">
+<link rel="modulepreload" href="src/engine/man.js">
 </head>
 <body>
 <canvas id="view" aria-label="Oyun görüntüsü"></canvas>
@@ -48,6 +84,6 @@
   <section id="credits"><div id="roll"></div></section>
 </div>
 <noscript>Bu oyun için JavaScript gerekir.</noscript>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js" onerror="document.getElementById('loadmsg').textContent='Oyun yüklenemedi. Bağlantınızı denetleyip sayfayı yenileyin.'"></script>
 </body>
 </html>

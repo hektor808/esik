@@ -1,4 +1,4 @@
-# signs.png -> signs.webp (rgb: kenar taşırmalı, doğrusal sqrt yerine sRGB; alfa ayrı kalır). Önce: leke.py signs.png, foto.py signs.png
+# signs.png -> signs.webp (rgb: kenar taşırmalı, doğrusal sqrt yerine sRGB; alfa ayrı kalır). Önce: leke.py signs.png, foto.py signs.png. Sonra: ayir.py signs.webp
 import sys, numpy as np
 from PIL import Image
 from scipy import ndimage as nd

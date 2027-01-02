@@ -9,15 +9,15 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), KY = -D.H;
 // Uzun parçalar çözülünce 140 MB tutuyor; sıkıştırılmış beklerler, sahnesi yaklaşınca açılır, geçince bırakılırlar
 const LONG = ['theme', 'climb', 'dawn', 'esik', 'day', 'crowd'], SON = ['dawn', 'day', 'crowd', 'esik'], HOLD = { title: ['theme'], climb: ['climb', 'dawn'], flat: ['climb', 'dawn'], lit: SON, dawn: SON, morning: SON, friday: ['day', 'crowd', 'esik'] };
 export class Audio {
-  constructor(g) { this.g = g; this.buf = {}; this.raw = {}; this.opening = {}; this.held = []; this.late = null; this.ok = false; this.vol = 0.9; this.live = new Set(); this.loops = {}; this.last = {}; this.sc = 'title'; this.dk = 1; this.timerOn = false; this.timerK = 1; this.mus = null; this.rad = { mode: 'off', g: 0 }; this.zoneL = 'S'; }
+  constructor(g) { this.g = g; this.buf = {}; this.raw = {}; this.opening = {}; this.held = []; this.late = null; this.ok = this.done = false; this.part = 0; this.vol = 0.9; this.live = new Set(); this.loops = {}; this.last = {}; this.sc = 'title'; this.dk = 1; this.timerOn = false; this.timerK = 1; this.mus = null; this.rad = { mode: 'off', g: 0 }; this.zoneL = 'S'; }
 
-  // ---- yükleme: bağlam askıda kurulur, ilk tıklamada açılır
-  async fetch(tick = () => {}) {
-    try { const C = globalThis.AudioContext || globalThis.webkitAudioContext; this.ctx = new C({ latencyHint: 'interactive' }); } catch { tick(); return; }
-    const names = [...IRS, ...Object.keys(LOOPS), ...Object.keys(MUSIC), ...Object.keys(LINES).map((k) => 'v_' + k)]; for (const k in BANK) for (let i = 0; i < BANK[k][0]; i++) names.push(k + (i ? i + 1 : ''));
-    let i = 0; const one = async () => { while (i < names.length) { const n = names[i++]; try { const b = (this.buf[n] = await this.decode(await asset('audio/' + n + '.mp3', 'buffer'))); if (!LOOPS[n] && !MUSIC[n] && !IRS.includes(n)) this.lead(b); } catch (e) { if (this.g.debug) console.warn('ses yok', n); } } };
+  // ---- yükleme: bağlam askıda kurulur, ilk tıklamada açılır. Görsellerin ardından iner; başlık bunları beklemez (part: inen pay, done: hazır)
+  async fetch() {
+    try { const C = globalThis.AudioContext || globalThis.webkitAudioContext; this.ctx = new C({ latencyHint: 'interactive' }); } catch { this.done = true; return; }
+    this.pay = this.lag().catch(() => 0); const names = [...IRS, ...Object.keys(LOOPS), ...Object.keys(MUSIC), ...Object.keys(LINES).map((k) => 'v_' + k)]; for (const k in BANK) for (let i = 0; i < BANK[k][0]; i++) names.push(k + (i ? i + 1 : ''));
+    let i = 0, k = 0, all = names.length; const one = async () => { while (i < names.length) { const n = names[i++]; try { const b = (this.buf[n] = await this.decode(await asset('audio/' + n + '.mp3', 'buffer'))); if (!LOOPS[n] && !MUSIC[n] && !IRS.includes(n)) this.lead(b); } catch (e) { if (this.g.debug) console.warn('ses yok', n); } this.part = ++k / all; this.onPart?.(Math.min(1, this.part)); } };
     // uzun parçalar ve son bölümlerin sözleri başlıkta beklenmez, arkadan gelir
-    const late = Object.keys(LINES).filter((k) => /^[rcw]/.test(k)).map((k) => 'v_' + k); for (const n of [...late, ...LONG]) names.splice(names.indexOf(n), 1); await Promise.all([one(), one(), one(), one(), one(), one()]); this.graph(); tick(); names.push(...late); (async () => { await Promise.all([one(), one()]); for (const n of LONG) await this.file(n).catch(() => {}); })();
+    const late = Object.keys(LINES).filter((k) => /^[rcw]/.test(k)).map((k) => 'v_' + k); for (const n of [...late, ...LONG]) names.splice(names.indexOf(n), 1); all = names.length; await Promise.all([one(), one(), one(), one(), one(), one()]); this.graph(); if (this.open) this.volume(this.vol); this.done = true; this.scene(this.sc); names.push(...late); (async () => { await Promise.all([one(), one()]); for (const n of LONG) await this.file(n).catch(() => {}); })();
   }
   file(n) { return (this.raw[n] ||= asset('audio/' + n + '.mp3', 'buffer').catch((e) => { delete this.raw[n]; throw e; })); }
   async need(n) { if (this.buf[n] || this.opening[n]) return; this.opening[n] = true; try { const b = await this.decode((await this.file(n)).slice(0)); if (this.held.includes(n)) this.buf[n] = b; } catch { if (this.g.debug) console.warn('ses yok', n); } finally { delete this.opening[n]; } }
@@ -26,7 +26,10 @@ export class Audio {
   }
   lead(b) { // baştaki sessizlik: kimi tarayıcı mp3 kodlayıcısının payını da ekler, basılan düğme geç duyulur
     const x = b.getChannelData(0), n = Math.min(x.length, b.sampleRate * 0.3 | 0); let p = 0, i = 0; for (let k = 0; k < x.length; k += 3) p = Math.max(p, Math.abs(x[k])); while (i < n && Math.abs(x[i]) < p * 0.004) i++; b.t0 = i < n ? Math.max(0, i / b.sampleRate - 0.001) : 0; }
-  decode(ab) { return new Promise((res, rej) => { const p = this.ctx.decodeAudioData(ab, res, rej); p?.catch?.(rej); }); }
+  raw_(ab) { return new Promise((res, rej) => { const p = this.ctx.decodeAudioData(ab, res, rej); p?.catch?.(rej); }); }
+  // mp3 kodlayıcısı başa 1105 örneklik pay ekler; WebKit bunu ayıklamaz, her ses 25 ms kayar ve döngüler ek yerinde çıtlar. Vuruşu sıfırda olan bir sesle bir kez ölçülür
+  async lag() { const b = await this.raw_(await asset('audio/latch.mp3', 'buffer')), x = b.getChannelData(0); let p = 0, i = 0; for (const v of x) p = Math.max(p, Math.abs(v)); while (i < x.length && Math.abs(x[i]) < p * 0.06) i++; const s = i / b.sampleRate - 0.00011; return s > 0.004 && s < 0.09 ? s : 0; }
+  async decode(ab) { const b = await this.raw_(ab), s = await this.pay, n = Math.round(s * b.sampleRate); if (n > 0 && n < b.length) for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); x.copyWithin(0, n); x.fill(0, x.length - n); } return b; }
 
   graph() {
     const c = this.ctx, G = (v = 1, to) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; }, F = (f, to, type = 'lowpass', q = 0.6) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; if (to) n.connect(to); return n; };
@@ -44,6 +47,7 @@ export class Audio {
   unlock() { if (!this.ctx) return; this.ctx.resume?.().catch?.(() => {}); this.open = true; this.volume(this.vol); }
   suspend() { this.ctx?.suspend?.().catch?.(() => {}); }
   resume() { if (this.open) this.ctx?.resume?.().catch?.(() => {}); }
+  poke() { if (this.ctx && this.ctx.state !== 'running') this.unlock(); } // ilk dokunuşta açılır; iPhone'da araya arama girip sesi kestiyse sonraki dokunuşta geri gelir
   volume(v) { this.vol = v; if (this.ok) this.master.gain.setTargetAtTime(Math.pow(v, 1.6) * 1.6, this.ctx.currentTime, 0.05); }
 
   // ---- kaynaklar

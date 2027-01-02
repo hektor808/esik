@@ -20,6 +20,7 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--neon);outline-o
 #load{background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity 1.4s,visibility 0s 1.4s!important}
 #load .bar{width:min(220px,46vw);height:1px;background:#2b2419;overflow:hidden}
 #load .bar i{display:block;height:100%;width:0;background:var(--neon);transition:width .3s}
+#load .bar,#load p{transition:opacity .3s}#load:not(.on) .bar,#load:not(.on) p{opacity:0}#load.on .bar,#load.on p{transition:opacity .4s .3s}#load.on{transition:opacity .3s!important}#ui #title.on{transition:opacity .9s .3s}#ui #load.on~#title{opacity:0;transition:opacity .25s} /* yükleme yazısı ile başlık üst üste binmesin */
 #load p{font-family:Spectral,Georgia,serif;font-style:italic;font-size:17px;color:var(--dim);text-align:center;max-width:34ch;line-height:1.5;padding:0 20px;user-select:text}
 #title h1{position:absolute;left:50%;top:23%;font-weight:300;font-size:min(33vw,41vh);line-height:1;letter-spacing:.075em;white-space:nowrap;color:#e6d5b6;opacity:.93;text-shadow:0 0 42px rgba(255,138,60,.07);transform:translate(-50%,0)}
 #title h1 span{display:inline-block}
@@ -55,7 +56,7 @@ body.oku #subs{bottom:max(2.2%,10px)}
 #opts{background:#040302}
 #pause.on,#opts.on{pointer-events:auto}
 body.menu :is(#prompt,#goal,#subs,#cc,#dot){opacity:0!important}
-.box{width:min(484px,86vw);max-height:92%;overflow:auto;padding:8px 4px;pointer-events:auto}
+.box{width:min(484px,86vw);max-height:92%;overflow:auto;padding:8px 4px;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#54472f transparent}.box::-webkit-scrollbar{width:6px}.box::-webkit-scrollbar-thumb{background:#54472f;border-radius:3px}
 .box h2{font-weight:300;font-size:34px;letter-spacing:.01em;margin-bottom:8px}
 #pgoal{font-family:Spectral,Georgia,serif;font-style:italic;font-size:19px;color:var(--dim);line-height:1.45;margin-bottom:24px;min-height:1.45em}
 .box nav{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
@@ -69,7 +70,7 @@ body.menu :is(#prompt,#goal,#subs,#cc,#dot){opacity:0!important}
 input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:28px;background:transparent;cursor:pointer;pointer-events:auto;touch-action:pan-x}
 input[type=range]::-webkit-slider-runnable-track{height:1px;background:#6b5d47}input[type=range]::-moz-range-track{height:1px;background:#6b5d47}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--ink);margin-top:-6px}input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:var(--ink)}
-input[type=range]:hover::-webkit-slider-thumb{background:var(--neon)}
+input[type=range]:hover::-webkit-slider-thumb{background:var(--neon)}input[type=range]:hover::-moz-range-thumb{background:var(--neon)}
 #touch{position:absolute;inset:0;opacity:0;visibility:hidden}
 #touch.on{opacity:1;visibility:visible}
 #stick{position:absolute;width:104px;height:104px;margin:-52px;border:1px solid rgba(234,220,194,.25);border-radius:50%;display:none}#stick.on{display:block}

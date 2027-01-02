@@ -4,7 +4,7 @@ import { build, lights, neighbours, load, probes, PAINT } from '../../game/src/w
 import { MATS, matOf } from '../../game/src/world/mats.js';
 import { PROPS } from '../../game/src/world/props.js';
 const [name, size, out] = [process.argv[2], +process.argv[3], process.argv[4]];
-if (load) await load((f) => JSON.parse(fs.readFileSync(new URL('../../game/assets/' + f, import.meta.url))));
+if (load) await load((f) => fs.readFileSync(new URL('../../game/assets/' + f, import.meta.url)));
 const names = Object.keys(MATS);
 const SPILL = process.env.SPILL && name === 'B'; // kapıcı dairesinin kapısı açık: içeriden taşan ışık (kanal 4)
 const main = build(name), nb = (process.env.ALONE ? [] : SPILL ? [...neighbours(name), 'K'] : neighbours(name)).map((m) => build(m));

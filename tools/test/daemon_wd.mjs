@@ -1,0 +1,32 @@
+// Aynı denemeler başka motorlarda: daemon.cjs'in konuştuğu dili WebDriver'a çevirir.
+//   node tools/test/daemon_wd.mjs firefox [kapı=8134]     → geckodriver + Firefox   (FF, GECKO: ikililerin yolu)
+//   node tools/test/daemon_wd.mjs webkit  [kapı=8144]     → WebKitWebDriver + MiniBrowser (MB: ikilinin yolu)
+// sonra:  KAPI=8134 node tools/test/oynat.mjs a full 640 360
+// Ekran kartı yoksa: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1400x900x24" node tools/test/daemon_wd.mjs firefox
+import { spawn } from 'node:child_process'; import { createServer, request } from 'node:http'; import { writeFileSync } from 'node:fs'; import { createRequire } from 'node:module';
+const SETUP = createRequire(import.meta.url)('./kur.cjs'), kind = process.argv[2] || 'firefox', E = process.env, nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const KAPI = +(process.argv[3] || (kind === 'firefox' ? 8134 : 8144)), wd = KAPI + 1000, env = { ...E, no_proxy: 'localhost,127.0.0.1', NO_PROXY: 'localhost,127.0.0.1' };
+const T = kind === 'firefox'
+  ? { cmd: E.GECKO || 'geckodriver', args: ['--port', String(wd), ...(E.FF ? ['--binary', E.FF] : [])], caps: { browserName: 'firefox', 'moz:firefoxOptions': { args: E.DISPLAY ? [] : ['-headless'], prefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0, 'network.proxy.type': 0, 'layout.css.devPixelsPerPx': '1.0', 'ui.prefersReducedMotion': 0 } } } }
+  : { cmd: E.WKD || 'WebKitWebDriver', args: ['--port=' + wd], caps: { browserName: 'MiniBrowser', 'webkitgtk:browserOptions': { binary: E.MB || '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', args: ['--automation'] } } };
+const drv = spawn(T.cmd, T.args, { env, stdio: ['ignore', 'ignore', E.GUNLUK ? 'inherit' : 'ignore'] }); drv.on('error', (e) => { console.log('sürücü yok:', e.message); process.exit(1); });
+const send = (m, p, b) => new Promise((ok, no) => { const d = b ? JSON.stringify(b) : '', r = request({ host: '127.0.0.1', port: wd, path: p, method: m, headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(d) } }, (a) => { let t = ''; a.setEncoding('utf8'); a.on('data', (x) => (t += x)); a.on('end', () => { try { ok(JSON.parse(t)); } catch (e) { no(e); } }); }); r.on('error', no); r.end(d); }); // fetch beş dakikada vazgeçer
+const q = async (m, p, b) => { const j = await send(m, p, b); if (j.value?.error) throw new Error(j.value.error + ': ' + String(j.value.message).slice(0, 700)); return j.value; };
+let sid = null; const s = (m, p, b) => q(m, `/session/${sid}${p}`, b);
+const js = (script, ...args) => s('POST', '/execute/sync', { script, args });
+// kod bir ifade: daemon.cjs'teki page.evaluate(metin) gibi; söz verirse beklenir
+const ev = async (code) => { const r = await s('POST', '/execute/async', { script: 'const cb=arguments[1];addEventListener("__bitti",()=>cb(window.__cevap),{once:true});const e=document.createElement("script");e.textContent=arguments[0];document.head.append(e);e.remove();', args: [`(async()=>{let r;try{const v=await (0,eval)(${JSON.stringify(code)});r={v:v===undefined?null:v};}catch(e){r={e:String(e&&e.message||e)+" "+String(e&&e.stack||"").slice(0,500)};}window.__cevap=JSON.stringify(r);dispatchEvent(new Event("__bitti"));})()`] }); const o = JSON.parse(r); if (o.e) throw new Error(o.e); return o.v; }; // betik etiketiyle: sürücünün kum havuzunda import() yok
+const start = async () => { for (let i = 0; i < 40 && !sid; i++) { await nap(250); try { sid = (await q('POST', '/session', { capabilities: { alwaysMatch: T.caps } })).sessionId; } catch (e) { if (!/ECONNREFUSED|fetch failed/.test(String(e.cause || e))) throw e; } } await s('POST', '/timeouts', { script: 900000, pageLoad: 180000 }); };
+const open = async ({ w = 640, h = 360, q: qs = '', scale = 1, url }) => {
+  const t = Date.now(); await s('POST', '/url', { url: 'about:blank' }); await s('POST', '/window/rect', { width: w + 40, height: h + 120 }); const [iw, ih] = await js('return [innerWidth,innerHeight]'); const R = await s('GET', '/window/rect'); await s('POST', '/window/rect', { width: R.width + w - iw, height: R.height + h - ih });
+  await s('POST', '/url', { url: url || 'http://localhost:8123/index.html?debug=1' + qs }); if (url) return 'açık';
+  for (let i = 0; ; i++) { const st = await js('return [window.__esik&&window.__esik.state,document.getElementById("loadmsg")&&document.getElementById("loadmsg").textContent]'); if (st[0] && st[0] !== 'load') break; if (i > 900) throw new Error('açılmadı: ' + st); await nap(200); }
+  await js('window.__gun=[];for(const k of ["error","warn"]){const f=console[k];console[k]=(...a)=>{window.__gun.push("["+k+"] "+a.map(String).join(" ").slice(0,500));f.apply(console,a);};}addEventListener("unhandledrejection",(e)=>window.__gun.push("[söz] "+String(e.reason&&e.reason.stack||e.reason).slice(0,500)));');
+  await ev('__esik.sound'); await ev(SETUP(scale) + ';__esik.sik=' + (kind === 'webkit' ? 8 : 1) + ';0'); return `açık ${((Date.now() - t) / 1000).toFixed(1)} s ${(await js('return [innerWidth,innerHeight]')).join('×')}`;
+};
+await start(); console.log('hazır', kind, KAPI);
+const end = async () => { if (sid) await q('DELETE', '/session/' + sid).catch(() => {}); drv.kill(); process.exit(0); }; process.on('SIGTERM', end); process.on('SIGINT', end);
+createServer((rq, rs) => { let d = ''; rq.on('data', (x) => (d += x)); rq.on('end', async () => { let o; try { const a = JSON.parse(d || '{}'), u = rq.url;
+  if (u === '/open') o = await open(a); else if (u === '/eval') o = await ev(a.code); else if (u === '/shot') { await ev('new Promise((r)=>requestAnimationFrame(()=>{globalThis.__esik&&__esik.draw();requestAnimationFrame(()=>requestAnimationFrame(()=>r(0)));}))'); /* çizilen kare ekrana düşsün */ writeFileSync(a.out, Buffer.from(await s('GET', '/screenshot'), 'base64')); o = 'ok'; } else if (u === '/real') { await nap(a.ms); o = 'ok'; } else if (u === '/close') { await s('POST', '/url', { url: 'about:blank' }); o = 'kapandı'; } else if (u === '/wd') o = await s(a.m, a.p, a.b); else if (u === '/quit') { rs.end('bitti'); return end(); }
+  const g = u === '/eval' || u === '/shot' ? await js('const g=window.__gun||[];window.__gun=[];return g') : []; if (g.length) o = (typeof o === 'string' ? o : JSON.stringify(o)) + '\n' + [...new Set(g)].join('\n');
+} catch (e) { o = 'HATA ' + String(e.message).slice(0, 900); } rs.end(typeof o === 'string' ? o : JSON.stringify(o) ?? 'undefined'); }); }).listen(KAPI);

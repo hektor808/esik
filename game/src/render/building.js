@@ -3,19 +3,23 @@ import * as THREE from 'three';
 import * as D from '../world/dims.js';
 import { build, fixtures, probes, PAINT } from '../world/modules.js';
 import { loadProps } from '../world/props.js';
+import { unpack } from '../world/paket.js';
 import { matOf } from '../world/mats.js';
-import { surface, G, EMAX } from './surface.js';
+import { surface, white, G, EMAX } from './surface.js';
 import { globeMat, neonMat, brickMat, frostMat, skyMat, glowMat, voidMat } from './special.js';
 
 export const BASE = globalThis.__ASSETS || new URL('../../assets/', import.meta.url).href;
 const UNPACK = `precision highp float; precision highp sampler2D; uniform sampler2D t; uniform int row; uniform int S; layout(location=0) out vec4 o;
 void main(){ ivec2 p=ivec2(gl_FragCoord.xy); o=vec4(texelFetch(t,p+ivec2(0,row*S),0).r,texelFetch(t,p+ivec2(S,row*S),0).r,texelFetch(t,p+ivec2(2*S,row*S),0).r,1.); }`;
 
+// Renk ve saydamlığı ayrı dosyada duran dokular (tools/tex/ayir.py): WebKit saydam pikselin rengini siler, boya kalkığı kararır, lekelerin çevresi saçaklanır
+const ALFA = new Set(['signs', 'paint_c', 'tulle']), MERGE = `precision highp float; precision highp sampler2D; uniform sampler2D t,a; layout(location=0) out vec4 o; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); o=vec4(texelFetch(t,p,0).rgb,texelFetch(a,p,0).r); }`;
+
 // Tek dosyalık sürümde varlıklar sayfaya gömülüdür; aynı arayüzden okunur.
 export async function asset(path, kind) {
   const em = globalThis.__EMBED?.[path];
-  if (em) { const b = Uint8Array.from(atob(em), (c) => c.charCodeAt(0)); return kind === 'json' ? JSON.parse(new TextDecoder().decode(b)) : kind === 'blob' ? new Blob([b]) : b.buffer; }
-  for (let i = 0; ; i++) { try { const r = await fetch(BASE + path); if (!r.ok) throw new Error(path + ' ' + r.status); return await (kind === 'json' ? r.json() : kind === 'blob' ? r.blob() : r.arrayBuffer()); } catch (e) { if (i >= 2) throw e; await new Promise((k) => setTimeout(k, 400 * (i + 1))); } }
+  if (em) { const b = Uint8Array.from(atob(em), (c) => c.charCodeAt(0)); return kind === 'blob' ? new Blob([b]) : b.buffer; }
+  for (let i = 0; ; i++) { try { const r = await fetch(BASE + path); if (!r.ok) throw new Error(path + ' ' + r.status); return await (kind === 'blob' ? r.blob() : r.arrayBuffer()); } catch (e) { if (i >= 2) throw e; await new Promise((k) => setTimeout(k, 400 * (i + 1))); } }
 }
 export const bitmap = async (path) => { const b = await asset(path, 'blob'); try { return await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch { return createImageBitmap(b); } }; // seçenekleri tanımayan eski Safari
 
@@ -26,22 +30,27 @@ export class Building {
   constructor(renderer) { this.r = renderer; this.tex = {}; this.lm = {}; this.vl = {}; this.geo = {}; this.inst = []; this.group = new THREE.Group(); this.casters = new THREE.Group(); this.A = {}; this.B = {}; this.moon = 1; this.neon = {}; this.room = { bulb: 1, fire: 1 }; this.spill = 0; this.flat = { bulb: 0, sun: 0 }; this.day = this.door9 = 0; }
 
   async texture(name, { srgb = true, aniso = 8 } = {}) {
-    const t = new THREE.Texture(await bitmap('tex/' + name + '.webp')); t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    if (name !== 'signs' && name !== 'rugs' && name !== 'sky') t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(aniso, this.r.capabilities.getMaxAnisotropy()); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
-    this.r.initTexture(t); return (this.tex[name] = t);
+    const [im, al] = await Promise.all([bitmap('tex/' + name + '.webp'), ALFA.has(name) ? bitmap('tex/' + name + '_a.webp') : null]), space = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace, wrap = name !== 'signs' && name !== 'rugs' && name !== 'sky' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping, an = Math.min(aniso, this.r.capabilities.getMaxAnisotropy());
+    const raw = (b, c, mip) => { const t = new THREE.Texture(b); t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = c; if (mip) { t.wrapS = t.wrapT = wrap; t.anisotropy = an; t.minFilter = THREE.LinearMipmapLinearFilter; } else t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = mip; t.needsUpdate = true; return t; };
+    if (al) { const t = raw(im, space, false), a = raw(al, THREE.NoColorSpace, false), m = this.quad('merge', MERGE, { t: { value: null }, a: { value: null } }), rt = new THREE.WebGLRenderTarget(im.width, im.height, { depthBuffer: false, colorSpace: space, wrapS: wrap, wrapT: wrap, anisotropy: an, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true }); m.uniforms.t.value = t; m.uniforms.a.value = a; this.r.setRenderTarget(rt); this.r.render(this.qs, this.qc); this.r.setRenderTarget(null); for (const q of [t, a]) q.dispose(); im.close?.(); al.close?.(); return (this.tex[name] = rt.texture); }
+    const t = raw(im, space, true); this.r.initTexture(t); return (this.tex[name] = t);
+  }
+  // tam ekran üçgeni: açılışta dokuları kartta açmak için
+  quad(id, fs, uniforms) {
+    if (!this.q) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); this.q = new THREE.Mesh(g); this.q.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.q); this.qc = new THREE.Camera(); this.qm = {}; }
+    return (this.q.material = this.qm[id] ||= new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: fs, uniforms, depthTest: false, depthWrite: false }));
   }
   async textures(tick = () => {}) { await Promise.all([...TEX.color.map((n) => this.texture(n).then(tick)), ...TEX.data.map((n) => this.texture(n, { srgb: false }).then(tick))]); G.tGrunge.value = this.tex.grunge; }
   async lightmap(name) {
-    const [bmp, js] = await Promise.all([bitmap('lm/' + name + '.webp'), asset('lm/' + name + '.json', 'json')]);
+    const [bmp, js] = await Promise.all([bitmap('lm/' + name + '.webp'), asset('lm/' + name + '.bin', 'buffer').then(unpack)]);
     const S = js.size, t = new THREE.Texture(bmp); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
-    const m = this.unpackM ||= new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: UNPACK, uniforms: { t: { value: null }, row: { value: 0 }, S: { value: S } }, depthTest: false, depthWrite: false });
-    if (!this.q) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); this.q = new THREE.Mesh(g, m); this.q.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.q); this.qc = new THREE.Camera(); }
+    const m = this.quad('unpack', UNPACK, { t: { value: null }, row: { value: 0 }, S: { value: S } });
     m.uniforms.t.value = t; m.uniforms.S.value = S; const out = [];
     for (let row = 0; row < 3; row++) { m.uniforms.row.value = row; const rt = new THREE.WebGLRenderTarget(S, S, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); this.r.setRenderTarget(rt); this.r.render(this.qs, this.qc); out.push(rt.texture); }
     this.r.setRenderTarget(null); t.dispose(); bmp.close?.();
-    const U8 = (j) => Uint8Array.from(atob(j.vl), (c) => c.charCodeAt(0)); this.lm[name] = { t: out, S }; this.vl[name] = U8(js); if (name === 'N9') this.vlDown = U8(await asset('lm/N9s.json', 'json')); // örtünün inmiş hâlinin ışığı
+    this.lm[name] = { t: out, S }; this.vl[name] = js.vl; if (name === 'N9') this.vlDown = (await unpack(await asset('lm/N9s.bin', 'buffer'))).vl; // örtünün inmiş hâlinin ışığı
   }
-  async loadProps(names) { return loadProps((f) => asset(f, 'json'), names); }
+  async loadProps(names) { return loadProps((f) => asset(f, 'buffer'), names); }
 
   // Geo -> three geometrileri (malzeme başına)
   geometry(name) {
@@ -97,6 +106,17 @@ export class Building {
       case 'void': return (this.voidM ||= voidMat());
       default: return surface(modU, { ...o, tint: [1, 1, 1], rough: 0.5 });
     }
+  }
+
+  // Prova: gölgelendiricinin derlenmesi dokuya, geometriye bağlı değil ve ilk açılışın en ağır işi. Varlıklar inerken boş bir üçgenle hepsi bir kez çizilir; derleme beklemeyle örtüşür.
+  // Listede eksik kalan tür zarar vermez, ısınma karesinde derlenir (denetleyen: prova sahnesi)
+  async rehearse(post) {
+    const g = new THREE.BufferGeometry(), F = (n, k, a) => g.setAttribute(n, new THREE.BufferAttribute(a || new Float32Array(3 * k).fill(0.5), k, !!a && n[0] === 'a')); F('position', 3, new Float32Array([-9, -9, -2, 9, -9, -2, 0, 9, -2])); F('normal', 3, new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1])); F('uv', 2); F('uv1', 2); F('color', 4); for (const n of ['aV0', 'aV1', 'aV2']) F(n, 3, new Uint8Array(9));
+    const s = new THREE.Scene(), u = lightUniforms(), pu = lightUniforms(true), tex = this.tex, M = [], W = { map: white, nrm: white }; for (const q of [u, pu]) for (const k of ['tLM0', 'tLM1', 'tLM2']) q[k] = { value: white }; this.tex = new Proxy({}, { get: () => white });
+    for (const k of ['wall', 'ceil', 'floor', 'roller', 'rug', 'decal', 'globe', 'neon', 'brick', 'frost', 'sky', 'glow', 'void']) M.push(this.material(k, u, false, 'T1')); for (const k of ['iron', 'leaf', 'rug', 'cloth', 'decal', 'sign', 'tulle']) M.push(this.material(k, u, true, 'T1')); this.tex = tex;
+    for (const o of [{}, { skin: 1 }, { ...W, soft: 1 }, { ...W, soft: 1, double: 1 }, { ...W, decal: 1 }, { ...W, decal: 1, solid: 1 }, { viewm: 1 }, { viewm: 1, skin: 1 }, { ...W, viewm: 1, soft: 1 }]) M.push(surface(pu, { probe: 1, ...o }));
+    for (const m of M) { const q = new THREE.Mesh(g, m); q.frustumCulled = false; s.add(q); } const cam = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 9); cam.updateMatrixWorld(true); try { await this.r.compileAsync(s, cam); post.size(64, 36); post.render(s, cam); } catch { /* ısınma karesi halleder */ } this.known = new Set(this.r.info.programs.map((p) => p.cacheKey));
+    return () => { for (const m of M) if (m !== this.voidM) m.dispose(); g.dispose(); }; // gerçekleri kurulduktan sonra bırakılır
   }
 
   // name: modül, slot: kat yuvası (sonsuz merdivende aynı modül birden çok yuvada olabilir)

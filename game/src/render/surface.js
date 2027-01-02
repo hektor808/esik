@@ -197,7 +197,7 @@ void main(){
 }`;
 
 const ONE = { value: new THREE.Color(1, 1, 1) };
-const white = (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); t.needsUpdate = true; return t; })();
+export const white = (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); t.needsUpdate = true; return t; })();
 
 export function surface(modU, o = {}) {
   const d = {};

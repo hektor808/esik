@@ -1,9 +1,9 @@
 // Otomatik oynanış. Önce iki uçbirimde: npm start -- ve: node tools/test/daemon.cjs (Playwright gerekir)
 // node tools/test/oynat.mjs <sayfa> <sahne> [en boy sorgu mobil] : sahneler/ içindeki betiği adım adım oynatır,
 // görüntüleri tools/test/cikti/ klasörüne yazar. Baştan sona iki son: node tools/test/oynat.mjs a full
-import { readFileSync } from 'node:fs'; import { mkdirSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs'; import { mkdirSync } from 'node:fs'; import { request } from 'node:http'; import { fileURLToPath } from 'node:url';
 const S=fileURLToPath(new URL('./',import.meta.url)); mkdirSync(S+'cikti',{recursive:true}); const [,,page,name,w='640',h='360',q='',mob='0']=process.argv;
-const post=async(p,b)=>{const r=await fetch('http://localhost:8124/'+p,{method:'POST',body:JSON.stringify(b)}); return (await r.text()).trim();};
+const post=(p,b)=>new Promise((res,rej)=>{ const r=request({port:+(process.env.KAPI||8124),path:'/'+p,method:'POST'},(a)=>{ let t=''; a.setEncoding('utf8'); a.on('data',(d)=>t+=d); a.on('end',()=>res(t.trim())); }); r.on('error',rej); r.end(JSON.stringify(b)); }); // fetch beş dakikada vazgeçer, yavaş motorda sahne daha uzun sürebilir
 const src=readFileSync(S+'sahneler/'+name+'.js','utf8'); const steps=src.split(/^\/\/# /m).slice(1).map(b=>{const i=b.indexOf('\n'); return [b.slice(0,i).trim(),b.slice(i+1)];});
 const pre=`const g=__esik,P=g.player,W=g.world,o=[],pos=()=>[P.x,P.y/2.88,P.z].map(v=>v.toFixed(2)).join(','),L=(...a)=>o.push(a.map(v=>typeof v==='object'?JSON.stringify(v):v).join(' ')),subs=()=>document.getElementById('subs').textContent,Y=k=>k*2.88,use=async l=>L(l+':',await g.useAt(l)),dark=()=>!g.lamps.on;const out=async()=>{L(await g.walk([[0.1,-1.6],[-0.78,-1.05]])); await use('Çık'); await g.waitFor(g=>g.world.roomDoor.a>1.5,4); L(await g.walk([[-0.88,-0.3],[-0.75,0.75],[0.1,0.9]]),pos());};const light=async()=>{if(!g.lamps.on) await use('Işığı yak');};`;
 const keep=process.env.KEEP==='1'; if(!keep) console.log(page,await post('close',{name:page}).catch(()=>''),await post('open',{name:page,w:+w,h:+h,q,mobile:mob==='1'})); if(!keep) await post('real',{name:page,ms:1600}); const shots=[]; const t00=Date.now();
