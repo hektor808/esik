@@ -25,7 +25,7 @@ export class World {
   door(slot, p, m) { return { m, part: p, node: m.parts[p], hinge: m.parts[p].def.hinge, a: 0, t: 0, v: 2.2, slot, x: p === 'L' ? -D.DOOR.x : p === 'R' ? D.DOOR.x : 0, get y() { return m.y; } }; }
   use(mode) {
     const S = this.sets[mode], b = this.b; for (const q of Object.values(this.sets)) for (const m of q.inst) { b.group.remove(m.group); b.casters.remove(m.casters); } for (const m of S.inst) { b.group.add(m.group); b.casters.add(m.casters); } b.inst = S.inst; this.stair = S.stair; this.doors = S.doors; this.mode = mode; this.slot = 99; this.dirty = true;
-    for (const d of this.doors.values()) { d.a = d.t = 0; d.done = null; d.node.rotation.y = 0; } const x = this.exitB.d; x.a = x.t = 0; x.node.rotation.y = 0;
+    for (const d of this.doors.values()) { d.a = d.t = 0; d.done = d.pre = null; d.node.rotation.y = 0; } const x = this.exitB.d; x.pre = null; x.a = x.t = 0; x.node.rotation.y = 0;
   }
   normal() { this.setExit(null); this.use('normal'); this.b.place(this.K, -1); this.b.place(this.N9, 5); for (const d of this.doors.values()) d.node.updateMatrixWorld(true); }
   // son sahne: dokuz numaranın önü, kapı ardına kadar açık
@@ -70,6 +70,7 @@ export class World {
     // kapılar
     for (const d of this.doors.values()) {
       if (d.a === d.t) continue; const dir = Math.sign(d.t - d.a), rem = Math.abs(d.t - d.a), v = d.v * (0.25 + 0.75 * Math.min(1, rem * 1.6)) * (d.t === 0 && rem < 0.12 ? 1.5 : 1);
+      if (d.pre && d.t === 0 && rem < d.pre[0]) { const f = d.pre[1]; d.pre = null; f(); } // çarpma sesi, kanat değmeden kalkar ki tam değdiği anda duyulsun
       d.a += dir * v * dt; if ((d.t - d.a) * dir <= 0) { d.a = d.t; d.done?.(); d.done = null; } d.node.rotation.y = -d.hinge * d.a; d.node.updateMatrixWorld(true); this.dirty = true;
     }
     { const q = this.K?.parts.kapi, d = this.roomDoor; if (q && d && q.rotation.y !== d.node.rotation.y) { q.rotation.y = d.node.rotation.y; q.updateMatrixWorld(true); } } // odanın içinden görünen yüz

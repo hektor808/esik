@@ -61,7 +61,7 @@ export class Story {
   }
   press(auto) { const g = this.g, P = g.player, n = g.world.stair.get(slotOf(P.y))?.name, s = D.SWITCHES[n] || D.SWITCHES.T; g.hands.press(s.p[0] + (s.ry ? -0.03 : 0), Y(slotOf(P.y)) + 1.14, s.p[2] + (s.ry ? 0 : 0.01)); this.snd('switch', s.p[0], Y(slotOf(P.y)) + 1.14, s.p[2] + 0.03, { gain: 0.9 }); g.lamps.press(this.dur); }
   roomDoor() { const d = this.g.world.roomDoor; if (!d) return; if (this.doorTry && this.doorTry() === false) return; if (d.t > 0) this.closeRoom(); else { d.t = 1.62; d.v = 2.0; this.snd('door_open', -0.9, d.y + 1.0, 0, { gain: 0.8 }); } }
-  closeRoom(v = 2.6) { const d = this.g.world.roomDoor; if (!d || d.t === 0) return; d.t = 0; d.v = v; d.done = () => this.snd('door_close', -0.9, d.y + 1.0, 0, { gain: 0.8 }); }
+  closeRoom(v = 2.6) { const d = this.g.world.roomDoor; if (!d || d.t === 0) return; d.t = 0; d.v = v; d.done = null; d.pre = [(0.394 * Math.exp(0.18 * v - 0.303) - 0.25) / 1.2, () => this.snd('door_close', -0.9, d.y + 1.0, 0, { gain: 0.8 })]; } // çarpma dosyanın 150. milisaniyesinde
   ring(s) {
     const g = this.g, k = slotOf(g.player.y), m = g.world.stair.get(k), n = m.name, no = n === 'R' ? 9 : (+n[1] - 1) * 2 + (s < 0 ? 1 : 2); g.hands.press(s * 0.262, Y(k) + 1.375, 0.02); this.snd('push', s * 0.262, Y(k) + 1.37, 0.02); this.snd([0, 'dbell', 'dbell', 'dbell2', 'dbell2', 'dbell', 'dbell3', 'dbell', 'dbell2', 'dbell'][no], s * 0.9, Y(k) + 1.7, -1.3, { gain: 0.75, door: 1 }); const key = no + (g.world.mode === 'loop' ? 'd' : ''); this.bells[key] = (this.bells[key] || 0) + 1; if (this.talking) return;
     const r = this.onRing?.(no, this.bells[key]); if (r !== undefined) return; if (this.bells[key] > 1) return; const at = { x: s * 0.88, y: Y(k) + 1.35, z: -0.4 };

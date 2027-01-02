@@ -1,4 +1,4 @@
-// Ses dosyaları: ad -> [dosya sayısı, temel şiddet]. Birden çok dosya varsa sırayla karışık çalınır.
+// Ses dosyaları: ad -> [dosya sayısı, temel şiddet, atlanan giriş (sn)]. Birden çok dosya varsa sırayla karışık çalınır.
 // Dosyalar tam ölçekte; şiddetler kulaktaki hedefe göre: ortam ~ -42 dB, söz ~ -25 dB, kapıcı zili ~ -12 dB.
 export const BANK = {
   // merdiven otomatiği ve ziller
@@ -6,11 +6,11 @@ export const BANK = {
   // kapılar
   door_open: [1, 0.13], door_close: [1, 0.17], latch: [1, 0.13], creak: [1, 0.075], locked: [1, 0.14],
   // oda ve giriş
-  stool: [1, 0.09], lid: [1, 0.13], lid_close: [1, 0.17], bag: [1, 0.08], bag_drop: [1, 0.14], glass: [1, 0.09], screw: [3, 0.06], filament: [1, 0.05], write: [3, 0.045], paper: [2, 0.06], match: [1, 0.10], snap: [1, 0.20], pop: [1, 0.28], hum: [1, 0.09], pen: [1, 0.085],
+  stool: [1, 0.09], lid: [1, 0.13], lid_close: [1, 0.17], bag: [1, 0.08], bag_drop: [1, 0.14], glass: [1, 0.09, 0.150], screw: [3, 0.06], filament: [1, 0.05], write: [3, 0.045], paper: [2, 0.06], match: [1, 0.10], snap: [1, 0.20], pop: [1, 0.28], hum: [1, 0.09], pen: [1, 0.085],
   // dokuz numara
   cloth: [2, 0.07], chair: [1, 0.15], chair_set: [1, 0.13], armchair: [1, 0.14], shoe: [1, 0.09], breath: [2, 0.085], exhale: [1, 0.085], gasp: [1, 0.055],
   // ayaklar
-  heel: [5, 0.22], heel2: [4, 0.17], ring: [5, 0.16], bare: [5, 0.12], stone: [6, 0.105], wood: [4, 0.10], rug: [3, 0.11], steps_in: [1, 0.09],
+  heel: [5, 0.22], heel2: [4, 0.17, 0.062], ring: [5, 0.16], bare: [5, 0.12], stone: [6, 0.105], wood: [4, 0.10], rug: [3, 0.11], steps_in: [1, 0.09],
   // kapı arkası: apartmanın hayatı, cuma günü
   spoon: [4, 0.085], dishes: [3, 0.10], run: [2, 0.17], pipe: [2, 0.085], drip: [3, 0.05],
   // gerilim
