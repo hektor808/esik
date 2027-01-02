@@ -18,7 +18,7 @@ export class Her {
   }
   walk(floor, { pace = 1.1, lethal = false, done = null, wait = 0, n = null } = {}) { this.goal = n ?? nAt(floor); // n: doğrudan ayak yeri sırası
     this.pace = pace; this.lethal = lethal; this.done = done; this.dir = this.goal < this.n ? -1 : 1; this.t = -wait; this.on = true; return new Promise((r) => { this.res = r; }); }
-  off() { this.on = false; this.vol = 1; this.lethal = false; this.body = false; this.cast.visible = false; this.g.live.hide(this.g.live.shoeL, this.g.live.shoeR); this.near = 0; this.res = null; this.freeze = false; this.g.shadows?.off(0); this.g.shadows?.off(1); }
+  off() { this.on = this.silent = false; this.visible = true; this.vol = 1; this.lethal = false; this.body = false; this.cast.visible = false; this.g.live.hide(this.g.live.shoeL, this.g.live.shoeR); this.near = 0; this.res = null; this.freeze = false; this.g.shadows?.off(0); this.g.shadows?.off(1); }
   get pos() { const a = this.feet[0], b = this.feet[1]; return { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y), z: (a.z + b.z) / 2 }; }
   lit() { const b = this.g.b, s = Math.floor((this.pos.y + 0.05) / D.H), z = this.pos.z, half = this.pos.y - s * D.H > D.HH * 0.5; const v = half ? Math.max(b.B[s] ?? 0, (b.A[s + 1] ?? 0) * 0.35) : Math.max(b.A[s] ?? 0, z > 2 ? (b.B[s] ?? 0) * 0.8 : 0, z > 2 ? (b.B[s - 1] ?? 0) * 0.6 : 0); return v; }
 

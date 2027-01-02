@@ -29,7 +29,7 @@ export class UI {
   stat(w, h, fps) { this.olc = `${w}×${h}, saniyede ${Math.round(fps)} kare`; const m = $('olist').querySelector('.olc'); if (m) m.textContent = this.olc; } // ölçülen çözünürlük ve hız, ayarların içinde
   options(S, apply, { buzz = false } = {}) {
     const L = $('olist'); L.textContent = '';
-    const row = (name, node) => { const l = document.createElement('label'), s = document.createElement('span'); s.textContent = name; l.append(s, node); L.append(l); };
+    const row = (name, node) => { const seg = node.querySelector('button') || node.tagName === 'BUTTON', l = document.createElement(seg ? 'div' : 'label'), s = document.createElement('span'); l.className = 'satir'; if (seg) { l.setAttribute('role', 'group'); l.setAttribute('aria-label', name); } s.textContent = name; l.append(s, node); L.append(l); }; // düğmeli satır etiket olmaz: boşluğuna basınca ilk düğme seçilirdi
     const range = (k, a, b, st) => { const i = document.createElement('input'); i.type = 'range'; i.min = a; i.max = b; i.step = st; i.value = S[k]; i.oninput = () => { S[k] = +i.value; apply(k); }; return i; };
     const seg = (k, opts) => { const d = document.createElement('div'); d.className = 'seg'; const bs = opts.map(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', S[k] === v); b.onclick = (e) => { e.preventDefault(); S[k] = v; bs.forEach((x, i) => x.setAttribute('aria-pressed', opts[i][0] === v)); apply(k); }; d.append(b); return b; }); return d; };
     row('Ses', range('vol', 0, 1, 0.02)); row('Bakış hızı', range('sens', 0.3, 2.5, 0.05)); { // parlaklık ölçüsü: üç çift ayakkabı, oyunun kendi karanlığında (penceredeki duvar, merdiven, köşe)

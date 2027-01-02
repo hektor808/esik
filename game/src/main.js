@@ -42,10 +42,10 @@ class Game {
   nap() { return new Promise((r) => setTimeout(r, 0)); }
 
   hook() {
-    const ui = this.ui, i = this.in; addEventListener('resize', () => this.resize()); i.on.key = (c) => { if (c === 'Escape' || c === 'KeyP') this.esc(); else if ((c === 'Tab' || c === 'KeyQ') && this.state === 'play') ui.goal(undefined, 4); else if ((c === 'Enter' || c === 'Space') && this.state === 'title' && !document.activeElement?.closest?.('button')) this.startFromTitle(); };
+    const ui = this.ui, i = this.in; addEventListener('resize', () => this.resize()); i.on.key = (c) => { if (c === 'Escape' || c === 'KeyP') this.esc(); else if ((c === 'Tab' || c === 'KeyQ') && this.state === 'play') ui.goal(undefined, 4); else if ((c === 'Enter' || c === 'Space') && this.state === 'title' && !ui.el('opts').classList.contains('on') && !document.activeElement?.closest?.('button,input')) this.enter(); };
     i.on.unlock = () => { if (this.state === 'play') this.pause(); }; i.on.blur = () => { if (this.state === 'play' && !this.debug) this.pause(); }; i.on.stick = (s) => ui.stick(s); document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play' && !this.debug) this.pause(); if (document.hidden) this.audio.suspend(); else if (this.state !== 'pause') this.audio.resume(); });
     const tu = ui.el('tuse'); tu.addEventListener('pointerdown', (e) => { e.preventDefault(); i.touchUse = true; i.last = 'touch'; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) tu.addEventListener(ev, () => { i.touchUse = false; }); ui.el('tmenu').onclick = () => this.pause(); ui.el('oback').onclick = () => { ui.on('opts', false); store.set(this.S); };
-    ui.el('view').addEventListener('click', () => { if (this.state === 'title') { if (this.S.ch > 1) this.begin(this.S.ch); else this.startFromTitle(); } else if (this.state === 'play') this.in.lock(); });
+    ui.el('view').addEventListener('click', () => { if (this.state === 'title') this.enter(); else if (this.state === 'play') this.in.lock(); });
   }
   applyAll(k) {
     const S = this.S; this.in.sens = S.sens; this.in.invert = S.invert; this.in.vib = S.vib; this.player.bobK = S.bob; this.audio.volume(S.vol); document.documentElement.style.setProperty('--sub', S.sub);
@@ -69,6 +69,7 @@ class Game {
   aimTitle() { // kamera dönmez, kayar: kapı pervazları dik kalsın
     const ui = this.ui, c = this.cam, d = ui.dotSpot(); ui.layoutTitle(); this.fov = this.w < this.h ? 60.5 : 52; this.setFov(); const f = Math.tan(c.fov * Math.PI / 360), z = 1.62, L = z - 0.045, R = 0.024 / (f * L) * this.h / 2, x = -(d.x / this.w * 2 - 1) * f * c.aspect * L, y = D.H * 2 + 1.14 - (1 - (d.top - d.fs * 0.052 - R) / this.h * 2) * f * L; this.titlePose = [x, y, z];
   }
+  enter() { if (this.S.ch > 1) this.begin(this.S.ch); else this.startFromTitle(); } // menüdeki ilk düğmenin yaptığı: kaldığı zilden
   async startFromTitle() {
     if (this.state !== 'title') return; this.state = 'intro'; this.audio.unlock(); this.in.lock(); this.S.ch = 1; const ui = this.ui; document.activeElement?.blur?.(); document.body.classList.add('playing');
     this.audio.play('switch', { gain: 1 }); this.lamps.only = null; this.lamps.dead = false; this.lamps.press(99); ui.on('title', false); this.expK = 1; const gone = async (t) => { await this.story.raw(t); return this.state !== 'intro'; }; if (await gone(3.1)) return; this.lamps.off(); this.audio.play('relay', { gain: 0.9 }); if (await gone(1.3)) return; this.fx.fadeT = 1; this.fx.fadeK = 1.6; if (await gone(1.6)) return; this.begin(1, true);
@@ -126,7 +127,7 @@ class Game {
   }
   // bakılan şey
   pick(dt) {
-    const i = this.in, ui = this.ui, P = this.player; if (this.state !== 'play' || this.noPick) { ui.prompt(''); ui.on('dot', false); this.hold = 0; return; } const c = this.cam.position, d = P.dir(this.pd ||= new THREE.Vector3()); let best = null, bs = 0.0;
+    const i = this.in, ui = this.ui, P = this.player; if (this.state !== 'play' || this.noPick || P.tw) { ui.prompt(''); ui.on('dot', false); this.hold = 0; return; } const c = this.cam.position, d = P.dir(this.pd ||= new THREE.Vector3()); let best = null, bs = 0.0;
     for (const s of this.spots) { if (s.off || (s.cond && !s.cond())) continue; const x = s.x - c.x, y = s.y - c.y, z = s.z - c.z, l = Math.hypot(x, y, z) || 1; if (l > (s.r || 1.7)) continue; const a = Math.acos(Math.min(1, (x * d.x + y * d.y + z * d.z) / l)), lim = Math.atan2(s.size || 0.16, l) + 0.13; if (a > lim && !s.any) continue; const w = (1 - a / (lim * 1.05)) * (s.w || 1) + 0.01 + (s.any ? 0 : 0.02); if (w > bs) { bs = w; best = s; } }
     const lock = this.holding; if (lock && !lock.off && i.use && (!lock.cond || lock.cond())) best = lock; if (best !== this.cur) { this.hold = 0; this.cur = best; this.holding = null; }
     if (best) { const hold = best.hold || 0, lb = typeof best.label === 'function' ? best.label() : best.label; if (hold) { if (i.useEdge || (best.any && i.use)) this.holding = best; const act = this.holding === best && i.use; if (act) { this.hold += dt / hold; best.tick?.(Math.min(1, this.hold), dt); if (this.hold >= 1) { this.hold = 0; this.holding = null; best.act(); } } else { if (this.holding === best && best.tap && this.hold * hold < 0.24) best.tap(); if (this.hold > 0 && !best.keep) this.hold = Math.max(0, this.hold - dt * 1.2); this.holding = null; best.rest?.(dt); } } else if (i.useEdge) best.act(); ui.prompt(best.off ? '' : lb, { hold: hold ? Math.min(1, this.hold) : 0, key: i.last === 'pad' ? 'A' : i.last === 'touch' || i.isTouch ? '•' : i.names.KeyE }); } else { this.hold = 0; ui.prompt(''); }

@@ -12,7 +12,7 @@ export class Player {
   }
   set(x, y, z, yaw = this.yaw, pitch = 0) { this.x = x; this.y = y; this.z = z; this.cy = y; this.yaw = yaw; this.pitch = pitch; this.vx = this.vz = 0; this.tw = null; }
   // belirli bir duruşa yumuşakça geç (sahne içi)
-  to(o, T = 1) { return new Promise((res) => { this.tw = { a: { x: this.x, y: this.y, z: this.z, yaw: this.yaw, pitch: this.pitch, h: this.h }, b: { x: this.x, y: this.y, z: this.z, pitch: this.pitch, h: this.h, ...o, yaw: o.yaw === undefined ? this.yaw : this.yaw + angDiff(this.yaw, o.yaw) }, t: 0, T, res }; }); }
+  to(o, T = 1) { const old = this.tw; this.tw = null; old?.res(); /* yarıda kesilen hareketi bekleyen akış asılı kalmasın */ return new Promise((res) => { this.tw = { a: { x: this.x, y: this.y, z: this.z, yaw: this.yaw, pitch: this.pitch, h: this.h }, b: { x: this.x, y: this.y, z: this.z, pitch: this.pitch, h: this.h, ...o, yaw: o.yaw === undefined ? this.yaw : this.yaw + angDiff(this.yaw, o.yaw) }, t: 0, T, res }; }); }
   lookAt(x, y, z) { const dx = x - this.x, dz = z - this.z, dy = y - (this.y + this.h); return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }; }
   dir(o = new THREE.Vector3()) { const c = Math.cos(this.pitch); return o.set(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c); }
 

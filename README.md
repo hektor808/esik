@@ -74,6 +74,7 @@ node tools/test/oynat.mjs a full
 | `ui` | Menüler, ayarlar, alt yazılar |
 | `bakis` | Yakından bakılan her şeyin kadrajı ve sözü |
 | `acilis`, `hatirlat`, `kolay` | Açılış planları ve geçilmesi; takılan oyuncuya hatırlatma; yakalanma kapalıyken karşılaşma |
+| `tuzak` | Okuyarak bulunmuş hatalar: çift basışta kilitlenme, silinen kayıt, görünmeyen ayakkabılar. Geri gelmesinler |
 | `ses`, `muzik` | Ses dosyalarında gecikme, çıt, kırpma, döngü eki; uzun müziklerin zamanında açılıp bırakılması |
 | `c1` … `c5`, `flat`, `good`, `bad`, `cuma` | Bölüm bölüm ekran görüntüsü (`tools/test/cikti/`) |
 
