@@ -10,9 +10,9 @@ export const BANK = {
   // dokuz numara
   cloth: [2, 0.07], chair: [1, 0.15], chair_set: [1, 0.13], armchair: [1, 0.14], shoe: [1, 0.11], breath: [2, 0.085], exhale: [1, 0.085], gasp: [1, 0.055],
   // ayaklar
-  heel: [5, 0.231], heel2: [4, 0.18, 0.062], ring: [5, 0.16], bare: [5, 0.132], stone: [6, 0.119], wood: [4, 0.112], rug: [3, 0.127], steps_in: [1, 0.09],
+  heel: [5, 0.231], heel2: [4, 0.18, 0.062], ring: [5, 0.16], bare: [5, 0.132], stone: [6, 0.119], wood: [4, 0.112], rug: [3, 0.127], steps_in: [1, 0.10],
   // kapı arkası: apartmanın hayatı, cuma günü
-  spoon: [4, 0.085], dishes: [3, 0.10], run: [2, 0.17], pipe: [2, 0.085], drip: [3, 0.05],
+  spoon: [4, 0.085], dishes: [3, 0.10], run: [2, 0.19], pipe: [2, 0.085], drip: [3, 0.05],
   // gerilim
   swell: [1, 0.17],
 };

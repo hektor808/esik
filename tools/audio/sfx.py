@@ -76,7 +76,7 @@ if want('rug'):
     for i in range(3): x = Z(.35); add(x, modal(jit([70, 112, 180, 300], .08), [.026, .019, .012, .008], [.74, .78, .60, .38], hit(2.6, .08, .010), .25)); add(x, lp(bp(noise(.14), 220, 1700, 1), 5000) * env(.14, .006, .022), .002, .34); add(x, lp(bp(noise(.14), 350, 2600, 1), 6000) * env(.14, .035, .030), R.uniform(.08, .11), .12); save('rug' + ('' if not i else str(i + 1)), x)
 if want('steps_in'):
     x = Z(2.0)
-    for k, t in enumerate([.0, .46, .90, 1.31]): add(x, modal(jit([68, 110, 190], .05), [.05, .035, .02], [1., .7, .25], hit(4.5, .05, .01), .35), t, .45 + .18 * k); add(x, lp(noise(.12), 1400) * env(.12, .02, .03), t + .02, .03)
+    for k, t in enumerate([.0, .46, .90, 1.31]): g = .45 + .18 * k; add(x, modal(jit([68, 110, 190, 330, 560, 920], .05), [.045, .034, .022, .014, .009, .006], [.72, .80, .66, .46, .30, .16], hit(2.6, .12, .01), .35), t, g); add(x, lp(bp(noise(.14), 260, 2200, 1), 5000) * env(.14, .010, .028), t + .006, g * .22)
     save('steps_in', x)
 # ------------------------------------------------ otomatik, ziller
 if want('switch'):
@@ -214,7 +214,7 @@ if want('dishes'):
 if want('run'):
     for i in range(2):  # üst katta ya da koridorda koşan çocuk
         d = 2.4; x = Z(d); r = np.random.default_rng(240 + i); t = .03; k = 0
-        while t < d - .3: add(x, modal(jit([78, 128, 205, 340], .07), [.045, .032, .018, .009], [1, .8, .35, .15], hit(3.6, .06, .01), .3), t, (.55 + .45 * np.sin(np.pi * t / d)) * r.uniform(.75, 1.) * (1 if k % 2 else .82)); t += r.normal(.175, .016); k += 1
+        while t < d - .3: g = (.55 + .45 * np.sin(np.pi * t / d)) * r.uniform(.75, 1.) * (1 if k % 2 else .82); add(x, modal(jit([78, 128, 205, 340, 590, 980], .07), [.042, .032, .020, .012, .008, .005], [.76, .84, .62, .40, .26, .14], hit(2.2, .12, .01), .3), t, g); add(x, lp(bp(noise(.07), 350, 2600, 1), 5000) * env(.07, .0015, .011), t, g * .22); t += r.normal(.175, .016); k += 1
         save('run' + ('' if not i else '2'), x, .85)
 if want('pipe'):
     for i in range(2):  # duvardaki borudan su geçer, vana kapanınca boru vurur
