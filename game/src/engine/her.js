@@ -27,10 +27,10 @@ export class Her {
     // adım: önce sağ, sonra sol ayak aynı basamağa (yaşlı inişi)
     const moving = this.n !== this.goal; if (moving) {
       if (this.linger > 0 && !held) { this.linger -= dt; if (this.linger <= 0) { this.passed = true; this.onPass?.(); } } else if ((!held && !this.block) || this.ph === 1 || this.ph === 3) {
-        this.t += dt; const pc = this.pace, seg = [0.34, 0.24, 0.16, 0.24][this.ph] * pc; if (this.t > 0) { const q = Math.min(1, this.t / seg);
+        this.t += dt; const pc = this.pace, seg = [0.364, 0.257, 0.171, 0.257][this.ph] * pc; if (this.t > 0) { const q = Math.min(1, this.t / seg);
           if (this.ph === 1 || this.ph === 3) { const f = this.feet[this.ph === 1 ? 0 : 1], a = this.from, b = this.tgt, e = q * q * (3 - 2 * q); f.x = a.x + (b.x - a.x) * e; f.z = a.z + (b.z - a.z) * e; const hi = Math.max(a.y, b.y); f.y = (a.y + (b.y - a.y) * e) + Math.sin(q * Math.PI) * (0.045 + Math.abs(b.y - a.y) * 0.35) + (hi - a.y) * 0; f.yaw = a.yaw + Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)) * e; f.up = Math.sin(q * Math.PI) * 0.16; }
           if (q >= 1) { const ph = this.ph; if (ph === 1 || ph === 3) { const f = this.feet[ph === 1 ? 0 : 1]; Object.assign(f, this.tgt); f.up = 0; if (!this.silent) this.step(f, ph === 1); if (ph === 3) { this.n += this.dir; if (this.n === this.goal) { const d = this.done, r = this.res; this.done = this.res = null; d?.(); r?.(); } } }
-            this.t = 0; this.ph = (ph + 1) % 4; if (this.ph === 1 || this.ph === 3) { const f = this.feet[this.ph === 1 ? 0 : 1]; this.from = { ...f }; this.tgt = this.target(this.n + this.dir, this.dir, this.ph === 1 ? -1 : 1, {}); } } }
+            this.t = Math.min(this.t - seg, 0.1); /* artan süre sonraki evreye: yürüyüşü ekranın kare hızına bağlı olmasın */ this.ph = (ph + 1) % 4; if (this.ph === 1 || this.ph === 3) { const f = this.feet[this.ph === 1 ? 0 : 1]; this.from = { ...f }; this.tgt = this.target(this.n + this.dir, this.dir, this.ph === 1 ? -1 : 1, {}); } } }
       }
     }
     const p = this.pos; this.cy = this.cy + (p.y - this.cy) * (1 - Math.exp(-dt * 6)); if (Math.abs(this.cy - p.y) > 1) this.cy = p.y;

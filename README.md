@@ -78,8 +78,11 @@ node tools/test/oynat.mjs a full
 | `ses`, `muzik` | Ses dosyalarında gecikme, çıt, kırpma, döngü eki; uzun müziklerin zamanında açılıp bırakılması |
 | `tempo` | İnsan hızında oynar, bölüm bölüm olay çizelgesi ve en uzun sessizlikleri çıkarır |
 | `komsu` | Komşuların sözsüz olayları: kilitlenen kapı, kapanan televizyon, yanıp sönen ışık |
+| `hiz` | Yürüyüş, onun adımları, otomatik ve kapı 15'ten 240 kareye aynı mı sürüyor |
 | `prova` | Açılışta bütün gölgelendiriciler, varlıklar inerken derlenmiş mi |
 | `c1` … `c5`, `flat`, `good`, `bad`, `cuma` | Bölüm bölüm ekran görüntüsü (`tools/test/cikti/`) |
+
+Başka kare hızında oynatmak için `ADIM=144 node tools/test/oynat.mjs a full`.
 
 Aynı sahneler Firefox'ta ve WebKit'te (Safari'nin motoru) de oynatılabilir; `geckodriver` ya da WebKitGTK'nin
 `WebKitWebDriver`'ı gerekir:
@@ -99,6 +102,8 @@ Sahne dışı denemeler:
 | `node tools/test/girdi.cjs` ve `… girdi.cjs mob` | Gerçek fare, klavye ve dokunma olaylarıyla oynar |
 | `KAPI=8134 node tools/test/girdi_wd.mjs` | Aynısı, öteki tarayıcılarda |
 | `node tools/test/zor.cjs` | Ses aygıtı, depolama ya da imleç kilidi olmayan, F klavyeli, ekran kartı zayıf tarayıcılar |
+| `node tools/test/kol.cjs` | Oyun koluyla menü, yürüyüş, bakış, kullanma, ayarlar |
+| `node tools/test/kesinti.cjs` | Ekran kartı kopması, pencere boyu ve yön değişimi, gizlenen sekme, inmeyen dosya |
 | `node tools/test/sizinti.cjs` | Bölümleri defalarca oynatıp bellek artışı arar |
 | `node tools/test/sicrama.cjs` | Bütün katlarda beliren, kaybolan, titreyen bir şey arar (yaklaşık on beş dakika) |
 | `node tools/test/olcek.mjs` | Otomatik çözünürlüğü on ekran ve kart modelinde dener (tarayıcı gerekmez) |

@@ -9,6 +9,8 @@ export const store = { get(d) { try { const o = JSON.parse(localStorage.getItem(
 export class UI {
   constructor() { this.subQ = []; this.el = $; this.timers = []; this.cur = null; this.t = 0; }
   progress(p, msg) { $('bar').style.width = Math.round(p * 100) + '%'; if (msg) $('loadmsg').textContent = msg; }
+  // açılamadı ya da koptu: ne olduğu ve yeniden açan düğme (ana ekrandan açılan oyunda tarayıcının yenile düğmesi yok)
+  fail(msg, again = true) { this.progress(0, msg); $('again').hidden = !again; this.on('load', true); }
   on(id, v) { $(id).classList.toggle('on', !!v); }
   prompt(label, { hold = 0, key = 'E' } = {}) { const p = $('prompt'); if (this.pl !== label) { if (label) $('plabel').textContent = label; p.classList.toggle('on', !!label); $('dot').classList.toggle('hot', !!label); $('tuse').classList.toggle('hot', !!label); this.pl = label; } if (this.pk !== key) { $('keyt').textContent = key; this.pk = key; } const h = Math.round(hold * 100); if (this.ph !== h) { $('ring').style.strokeDashoffset = 125.7 * (1 - hold); this.ph = h; } }
   // alt yazılar: sırayla, oyun saatine bağlı

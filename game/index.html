@@ -66,7 +66,7 @@
 <body>
 <canvas id="view" aria-label="Oyun görüntüsü"></canvas>
 <div id="ui">
-  <section id="load" class="on"><div class="bar"><i id="bar"></i></div><p id="loadmsg">Kulaklıkla oynayın.</p></section>
+  <section id="load" class="on"><div class="bar"><i id="bar"></i></div><p id="loadmsg">Kulaklıkla oynayın.</p><button id="again" hidden onclick="location.reload()">Yeniden aç</button></section>
   <section id="title" aria-label="Ana menü">
     <h1 aria-label="EŞİK"><span>E</span><span>Ş</span><span id="iglyph">I</span><span>K</span></h1>
     <p class="sub">kırkıncı gece</p>
@@ -84,6 +84,6 @@
   <section id="credits"><div id="roll"></div></section>
 </div>
 <noscript>Bu oyun için JavaScript gerekir.</noscript>
-<script type="module" src="src/main.js" onerror="document.getElementById('loadmsg').textContent='Oyun yüklenemedi. Bağlantınızı denetleyip sayfayı yenileyin.'"></script>
+<script type="module" src="src/main.js" onerror="document.getElementById('loadmsg').textContent='Oyun yüklenemedi. Bağlantınızı denetleyin.';document.getElementById('again').hidden=false"></script>
 </body>
 </html>

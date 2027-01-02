@@ -52,7 +52,7 @@ export class Input {
     this.gamepad(); const K = (...c) => c.some((i) => this.keys.has(i)); let x = (K('KeyD', 'ArrowRight') ? 1 : 0) - (K('KeyA', 'ArrowLeft') ? 1 : 0), y = (K('KeyW', 'ArrowUp') ? 1 : 0) - (K('KeyS', 'ArrowDown') ? 1 : 0); this.run = K('ShiftLeft', 'ShiftRight') || this.pad.run;
     if (this.stick) { const a = this.stick.x - this.stick.x0, b = this.stick.y - this.stick.y0, l = Math.hypot(a, b), m = Math.min(1, l / 46); if (l > 5) { x += a / l * m; y -= b / l * m; } if (l > 78) this.run = true; }
     x += this.pad.x; y -= this.pad.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.mx = x; this.my = y;
-    const s = 0.0021 * this.sens; this.lookX = this.dx * s + this.pad.lx * dt * 2.6; this.lookY = (this.dy * s + this.pad.ly * dt * 1.9) * (this.invert ? -1 : 1); this.dx = this.dy = 0;
+    const s = 0.0021 * this.sens; const c = (v) => Math.sign(v) * Math.abs(v) ** 1.6 * dt * this.sens; /* çubuk: ortası ince, ucu hızlı */ this.lookX = this.dx * s + c(this.pad.lx) * 2.6; this.lookY = (this.dy * s + c(this.pad.ly) * 1.9) * (this.invert ? -1 : 1); this.dx = this.dy = 0;
     const u = this.keyUse || this.mouseUse || this.touchUse || this.pad.use || this.autoUse; this.useEdge = (u && !this.use) || !!this.tap; this.use = u || !!this.tap; this.tap = false; if (!this.enabled) { this.use = this.useEdge = false; this.mx = this.my = this.lookX = this.lookY = 0; }
   }
   end() { this.edge.clear(); }

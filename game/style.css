@@ -20,6 +20,7 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--neon);outline-o
 #load{background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity 1.4s,visibility 0s 1.4s!important}
 #load .bar{width:min(220px,46vw);height:1px;background:#2b2419;overflow:hidden}
 #load .bar i{display:block;height:100%;width:0;background:var(--neon);transition:width .3s}
+#load button{font-size:20px;padding:10px 14px;color:var(--ink);transition:color .25s}#load button:hover{color:var(--neon)}#load:has(#again:not([hidden])) .bar{visibility:hidden}
 #load .bar,#load p{transition:opacity .3s}#load:not(.on) .bar,#load:not(.on) p{opacity:0}#load.on .bar,#load.on p{transition:opacity .4s .3s}#load.on{transition:opacity .3s!important}#ui #title.on{transition:opacity .9s .3s}#ui #load.on~#title{opacity:0;transition:opacity .25s} /* yükleme yazısı ile başlık üst üste binmesin */
 #load p{font-family:Spectral,Georgia,serif;font-style:italic;font-size:17px;color:var(--dim);text-align:center;max-width:34ch;line-height:1.5;padding:0 20px;user-select:text}
 #title h1{position:absolute;left:50%;top:23%;font-weight:300;font-size:min(33vw,41vh);line-height:1;letter-spacing:.075em;white-space:nowrap;color:#e6d5b6;opacity:.93;text-shadow:0 0 42px rgba(255,138,60,.07);transform:translate(-50%,0)}

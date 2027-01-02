@@ -27,10 +27,12 @@ class Game {
 
   async boot() {
     const ui = this.ui, cv = document.getElementById('view'); let n = 0; const total = 2 + TEX.color.length + TEX.data.length + ALL.length + 3, tick = () => ui.progress(Math.min(0.97, ++n / total)); document.fonts?.load?.('300 40px Jost', 'EŞIK'); document.fonts?.load?.('italic 20px Spectral', 'ışğ');
-    let r; try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false, preserveDrawingBuffer: !!this.debug }); } catch { ui.progress(0, 'Bu oyun için WebGL 2 gerekiyor. Tarayıcınızda donanım hızlandırmayı açıp yeniden deneyin.'); return; }
+    let r; try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false, preserveDrawingBuffer: !!this.debug }); } catch { ui.fail('Bu oyun için WebGL 2 gerekiyor. Tarayıcınızda donanım hızlandırmayı açıp yeniden deneyin.'); return; }
     this.r = r; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.autoClear = false; r.info.autoReset = false; r.debug.checkShaderErrors = !!this.debug; if (this.debug) r.debug.onShaderError = (gl, p, v, f) => console.error('SHADER', gl.getShaderInfoLog(v), gl.getShaderInfoLog(f));
-    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; ui.on('load', true); ui.progress(1, 'Ekran kartı bağlantısı koptu. Sayfayı yenileyin; kaldığınız zilden devam edersiniz.'); });
-    this.post = new Post(r); if (this.post.max < 0) { ui.progress(0, 'Bu aygıtın ekran kartı oyunu çizemiyor. Başka bir tarayıcı ya da aygıt deneyin.'); return; }
+    // ekran kartı bağlantısı kopar (telefonda oyun arkaya alınınca olur): geri gelince bir kez kendiliğinden, olmazsa düğmeyle yeniden açılır
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (this.lost) return; this.lost = true; this.state = 'lost'; this.in?.unlock(); this.audio?.suspend(); document.body.classList.add('menu'); ui.on('pause', false); ui.on('opts', false); ui.fail('Ekran kartı bağlantısı koptu.' + (this.S.ch > 1 ? ' Kaldığınız zilden sürer.' : '')); });
+    cv.addEventListener('webglcontextrestored', () => { let t = 0; try { t = +sessionStorage.getItem('esik.kopma') || 0; sessionStorage.setItem('esik.kopma', Date.now()); } catch { return; } const ac = () => { if (document.hidden) document.addEventListener('visibilitychange', ac, { once: true }); else location.reload(); }; if (Date.now() - t > 60000) ac(); });
+    this.post = new Post(r); if (this.post.max < 0) { ui.fail('Bu aygıtın ekran kartı oyunu çizemiyor. Başka bir tarayıcı ya da aygıt deneyin.', false); return; }
     const b = this.b = new Building(r); this.audio = new Audio(this); this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(72, 1, 0.035, 60);
     this.post.samples = Q[this.S.quality === 'auto' ? (matchMedia('(pointer: coarse)').matches ? 'low' : 'high') : this.S.quality].aa; const prova = b.rehearse(this.post); await Promise.all([b.loadProps().then(tick), b.textures(tick), ...ALL.map((m) => b.lightmap(m).then(tick))]); this.sound = this.audio.fetch().catch(() => { this.audio.done = true; });
     await this.nap(); this.world = new World(b); this.world.prepare(); this.live = new Live(b); this.live.build(); tick(); await this.nap();
@@ -38,7 +40,7 @@ class Game {
     // ilk karelerde takılma olmasın: bütün malzemeleri ve kopyaları önden çiz
     const birak = await prova;
     for (const it of this.live.items) it.g.visible = true; const st = this.live.strip(0, 5, 1, 1); st.u.uI.value = 1; this.live.print(0, 5, 1, 0, true); for (const q of this.live.sun) q.visible = true; this.live.ray.visible = this.live.veil.visible = this.live.glow.visible = true; this.world.seeAll = true; for (const mode of ['loop', 'son', 'normal']) { this.world.use(mode); if (mode === 'loop') this.world.loop(2); else if (mode === 'son') this.world.last(); for (const m of b.inst) m.group.visible = true; await this.r.compileAsync?.(this.scene, this.cam).catch?.(() => {}); const fc = []; this.scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { fc.push(o); o.frustumCulled = false; } }); this.post.size(64, 36); G.uBulbOn.value = 0; this.shadows.bulb(b.casters, new THREE.Vector3(0, 5, 1), null, this.cam); this.post.render(this.scene, this.cam); for (const o of fc) o.frustumCulled = true; await this.nap(); } this.live.dropStrip(st); this.live.clearPrints(); this.live.veil.visible = this.live.glow.visible = false; this.world.normal(); this.world.seeAll = false; for (const it of this.live.items) it.g.visible = false; tick();
-    birak(); await document.fonts?.ready; this.resize(); ui.progress(1); this.title(); this.weigh(); this.last = performance.now(); requestAnimationFrame((t) => this.frame(t)); setTimeout(() => ui.on('load', false), 250);
+    birak(); await document.fonts?.ready; this.resize(); ui.progress(1); this.title(); this.weigh(); this.last = performance.now(); requestAnimationFrame((t) => this.frame(t)); setTimeout(() => { if (!this.lost) ui.on('load', false); }, 250);
   }
   nap() { return new Promise((r) => setTimeout(r, 0)); }
 
@@ -72,7 +74,7 @@ class Game {
   }
   enter() { this.go(() => { if (this.S.ch > 1) this.begin(this.S.ch); else this.startFromTitle(); }); } // menüdeki ilk düğmenin yaptığı: kaldığı zilden
   // sesler başlıktan sonra da iner; oyuncu onlardan önce başlarsa yükleme çizgisi geri gelir
-  go(f) { const ui = this.ui, A = this.audio; A.unlock(); this.in.lock(); if (A.done) return f(); if (this.held) return; this.held = true; ui.progress(A.part); A.onPart = (k) => ui.progress(k); ui.on('load', true); this.sound.then(() => { this.held = false; A.onPart = null; ui.on('load', false); if (this.state === 'title') f(); }); }
+  go(f) { const ui = this.ui, A = this.audio; A.unlock(); this.in.lock(); if (A.done) return f(); if (this.held) return; this.held = true; ui.progress(A.part); A.onPart = (k) => ui.progress(k); ui.on('load', true); this.sound.then(() => { this.held = false; A.onPart = null; if (this.lost) return; ui.on('load', false); if (this.state === 'title') f(); }); }
   async startFromTitle() {
     if (this.state !== 'title') return; this.state = 'intro'; this.audio.unlock(); this.in.lock(); this.S.ch = 1; const ui = this.ui; document.activeElement?.blur?.(); document.body.classList.add('playing');
     this.audio.play('switch', { gain: 1 }); this.lamps.only = null; this.lamps.dead = false; this.lamps.press(99); ui.on('title', false); this.expK = 1; const gone = async (t) => { await this.story.raw(t); return this.state !== 'intro'; }; if (await gone(3.1)) return; this.lamps.off(); this.audio.play('relay', { gain: 0.9 }); if (await gone(1.3)) return; this.fx.fadeT = 1; this.fx.fadeK = 1.6; if (await gone(1.6)) return; this.begin(1, true);
@@ -149,4 +151,4 @@ class Game {
 export const game = new Game();
 addEventListener('unhandledrejection', (e) => { if (e.reason?.stop) e.preventDefault(); }); // iptal edilen sahne akışı
 globalThis.__esik = game; game.debug = new URLSearchParams(location.search).has('debug');
-game.boot().catch((e) => { console.error(e); game.ui.progress(0, 'Oyun yüklenemedi. Bağlantınızı denetleyip sayfayı yenileyin.'); });
+game.boot().catch((e) => { console.error(e); game.ui.fail('Oyun yüklenemedi. Bağlantınızı denetleyin.'); });
