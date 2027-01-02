@@ -1,6 +1,6 @@
 // Yontulmuş eşyaların (assets/geo/*.json) çözülmesi.
 export const PROPS = {};
-export const BAKED = ['shoe_man', 'shoe_lady', 'boot_kid', 'slipper', 'shoe_rubber', 'sheet_chair', 'sheet_sofa', 'sheet_table', 'sheet_stand'];   // modüllere pişenler
+export const BAKED = ['shoe_man', 'shoe_lady', 'boot_kid', 'slipper', 'shoe_rubber', 'sheet_chair', 'sheet_sofa', 'sheet_table', 'sheet_stand', 'battaniye', 'yastik', 'minder', 'yorgan', 'palto', 'kasket', 'canta'];   // modüllere pişenler
 export const LIVE = ['bag', 'el_hold', 'el_screw', 'el_press', 'el_hook', 'el_pen', 'lady_body', 'man_body', 'man_leg'];   // oyunda hareket edenler
 export async function loadProps(read, names = [...BAKED, ...LIVE]) { await Promise.all(names.map(async (n) => { const d = await read('geo/' + n + '.json'); PROPS[n] ||= d.parts ? Object.fromEntries(Object.entries(d.parts).map(([k, v]) => [k, decode(v)])) : decode(d); })); return PROPS; }
 const bytes = (s) => { if (typeof Buffer !== 'undefined') return new Uint8Array(Buffer.from(s, 'base64')); const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };

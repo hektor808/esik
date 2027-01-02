@@ -17,6 +17,7 @@ export const BAK = [
   // kapıcı odası
   { s: -1, p: [0.18, 1.62, -0.254], n: B, w: [0.17, 0.23], label: 'Oku', t: (c) => (c < 3 ? ['Kırk gün olmuş.'] : ['Yaprağı koparmadım.']) },
   { s: -1, p: [1.60, 0.744, -2.04], n: U, yaw: DESK, w: [0.38, 0.28], label: 'Oku', t: () => ['Yaşlıları yoklayın diyor.'] },
+  { s: -1, p: [1.13, 1.14, -0.36], n: B, w: [0.60, 0.95], stay: 1, label: 'Bak', t: (c) => (c < 3 ? ['Düğmelerini Feride Hanım dikti.'] : c < 4 ? ['O gece giymiştim.', 'Sonra geri astım.'] : ['Biri duruyor sandım.']) },
   // dokuz numara
   { s: 5, in: 1, p: [0.83, 0.764, -0.755], n: U, yaw: DESK, w: [0.20, 0.15], label: 'Oku', t: () => ['Telefonu kesikmiş.', 'Zilden başka bir şeyi yokmuş.'] },
   { s: 5, in: 1, p: [-0.97, 1.52, -1.55], n: L, w: [0.60, 0.90], stay: 1, label: 'Bak', t: () => ['Ölü evinde ayna örtülür.'] },

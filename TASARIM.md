@@ -53,6 +53,7 @@ Düğmenin kenarına sıkıştırılan kibrit çöpü ışığı yanık tutar. P
 3. **Dokuz numara, 00.20** — Boş daire çağırıyor. Merdivende karşılaşma. Kapı deliği. Dönüşte merdiven
    bitmez: hep ikinci kat. Zil aşağıda değil *yukarıda* çalmaktadır. Çıkış, peşindekine doğru yürümektir.
 4. **03.10** — Güvenli oda. Radyo, resmî ajans diliyle suçu okur. Topuklar beş kat iner, kapının önünde durur.
+   Kapı açılınca yalnız ayakkabılar vardır; eşiği tutarlar, üstlerinden geçilmez. Ya alınırlar ya yatılır.
 5. **Son zil** — Otomatik ölmüştür. Elde, kendi kendine ısınan ampul. Arkada çıplak ayak sesleri.
    Her katta bir kapı arkasından itiraf: herkes duymuştur.
 
@@ -69,6 +70,15 @@ Kâğıtlar, takvim, gazete, mektup kutusu, kesik telefon, örtülü ayna, 03.10
 hiçbiri görev vermez. Aynı kâğıt geceyle birlikte başka okunur: panoda önce "Yarın kırkı var", sonra "Bugün kırkı var".
 Tarihler uydurma değildir: 5 Mart 1987 perşembedir, 24 Ocak'tan kırk gün sonradır ve üçüncü cemrenin toprağa
 düştüğü günlerdedir; takvim yaprağında da bu yazar.
+
+## Askıdaki palto
+
+Kapıcı odasının kapısının yanında bir palto asılıdır, çengelinde kasketi. İlk zilde bakan için sıradan bir eşyadır
+("Düğmelerini Feride Hanım dikti"). Gece yarısından sonra suçun kendisidir: *O gece giymiştim. Sonra geri astım.*
+Dördüncü zilde ampul patlayıp oda soba ışığına kalınca, aynı palto kapının yanında başı öne eğik duran biridir.
+Kötü sonda yatağa uzanan oyuncunun son gördüğü şey açık kapı ve onun yanındaki bu karaltıdır.
+
+Korku yeni bir şey göstermekten değil, tanıdık bir şeyin ışığını değiştirmekten gelir.
 
 ## İki son, tek tercih
 

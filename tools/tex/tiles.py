@@ -50,7 +50,8 @@ def paint():
     v=1+.035*low+.03*mid+.02*brush+.05*drip
     c=np.ones((N,N,3))*v[...,None]; c=lerp(c,np.array([1.9,1.55,1.50]),(chips*.9)[...,None]); c=lerp(c,np.array([1.35,1.30,1.28]),(scr*.55)[...,None]); c*=(1-.16*ring)[...,None]
     rough=.33+.05*low+.05*mid+.04*peel+.45*chips+.25*scr-.05*drip
-    save_rgb(f'{OUT}/paint_c.webp',c*.42,84); save_nr(f'{OUT}/paint_n.webp',h,512,rough,84)
+    kal=np.clip(ss(.04,.45,blur(chips,1.6))+ring*.5,0,1) # saydamlık: kabuğun kalktığı yer; gölgelendirici bir kısmını kapatır ki karo tekrarı görünmesin
+    save_rgba(f'{OUT}/paint_c.webp',c*.42,1-kal,84); save_nr(f'{OUT}/paint_n.webp',h,512,rough,84)
 def cracks(seed,n=6):
     r=R(seed); im=Image.new('L',(N*2,N*2),0); d=ImageDraw.Draw(im)
     def walk(x,y,t,L,w):
